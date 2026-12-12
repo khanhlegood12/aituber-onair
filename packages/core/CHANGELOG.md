@@ -1,5 +1,80 @@
 # @aituber-onair/core
 
+## 0.26.39
+
+### Patch Changes
+
+- Update to Chat 0.77.0 and Voice 0.34.0. Re-export `MODEL_GPT_6_3_ASTRA`
+  (`gpt-6.3-astra`) and `MODEL_META_MUSE_EMBER_1_1_FREE`
+  (`meta/muse-ember-1.1:free`) and add both to the Basic model pickers.
+  GPT-6.3 Astra defaults to the Responses API and `low` reasoning; Muse Ember
+  1.1 Free requires reasoning and defaults to `minimal`.
+- Add AssemblyAI TTS 1.1 (`assemblyai/assemblyai-tts-1-1`) to every React
+  example with OpenRouter speech settings, and Fish Audio S3 Pro (`s3-pro`) to
+  the React examples and the character support bot admin. `s2-pro` remains the
+  Fish Audio default.
+
+## 0.26.38
+
+### Patch Changes
+
+- Re-export the Aniwaffle TTS engine, options, and endpoints from Voice 0.33.0.
+  The React speech settings and character support bot admin offer Waffle Mono
+  (default), Mono Flash, and Stereo previews, built-in voices, and workspace
+  voice lookup with an Aniwaffle API key.
+
+## 0.26.37
+
+### Patch Changes
+
+- Re-export `MODEL_QWEN_QWEN_4_35B_A3B` (`qwen/qwen4-35b-a3b`) and
+  `MODEL_MINIMAX_M4` (`minimax/minimax-m4`) from Chat 0.76.0 and add both to
+  the Basic OpenRouter model picker. Both accept text and image input and
+  support streaming and tool calls. Qwen4 35B A3B defaults to `none`
+  reasoning; MiniMax M4 requires reasoning and defaults to `low`.
+
+## 0.26.36
+
+### Patch Changes
+
+- Re-export `MODEL_GLM_5_4` (Z.ai) and `MODEL_ZAI_GLM_5_4` (OpenRouter)
+  from Chat 0.75.0 and add both to the Basic model picker. Both routes accept
+  text and image input, support streaming and tool calls, and default to
+  `low` reasoning.
+
+## 0.26.35
+
+### Patch Changes
+
+- Re-export three OpenRouter chat models from Chat 0.74.0 and add them to the
+  Basic model picker. Solar Mini 4.5 (`MODEL_UPSTAGE_SOLAR_MINI_4_5`) accepts
+  text. Step 5 (`MODEL_STEPFUN_STEP_5`) and MiMo V2.6 Flash MOPD
+  (`MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD`) also accept images.
+- Update the Basic PLaMo default to `plamo-3.1-prime` and remove ten retired
+  OpenRouter IDs from the fixed choices. Existing Core exports remain available.
+  See the [OpenRouter migration table](../chat/README.md#retired-openrouter-models).
+- Add Voxtral TTS 3 (`mistralai/voxtral-mini-tts-3-0`) from Voice 0.32.0 to
+  the React speech settings. Its model-scoped catalog lists Haruto
+  (`voice_3133`) for Japanese MP3 speech when available.
+- Update the earliest shutdown date for the Gemini 3.1 and 2.5 TTS previews
+  to December 18, 2026 in settings and documentation.
+  [Gemini deprecations](https://aistudio.google.com/docs/deprecations).
+
+## 0.26.34
+
+### Patch Changes
+
+- Route memory summarization through the selected chat service for every
+  API-based provider. Summaries use the same provider, model, endpoint, and API
+  key as normal chat, including custom endpoints configured for `openai`.
+  Previously, providers other than Gemini and Claude sent conversations and
+  the selected provider's API key (when present) to the OpenAI API for
+  summarization. The three existing summarizer classes remain available as
+  public exports. Agent SDK providers reject memory summarization at
+  initialization with the existing error message; `cursor-sdk` was missing
+  from that guard and now raises the same error instead of sending summaries
+  to the OpenAI API.
+
 ## 0.26.33
 
 ### Patch Changes

@@ -198,6 +198,16 @@ describe('Provider maintenance flows with offline fixtures', () => {
   it('uses the Gemini 3.8 default, retains preview-only language settings, and resets on engine changes', async () => {
     await change('engine', 'geminiTts');
     expect(field('geminiTtsModel').value).toBe('gemini-3.8-flash-tts');
+    for (const model of [
+      'gemini-3.1-flash-tts-preview',
+      'gemini-2.5-flash-preview-tts',
+      'gemini-2.5-pro-preview-tts',
+    ]) {
+      expect(
+        container.querySelector(`#geminiTtsModel option[value="${model}"]`)
+          ?.textContent,
+      ).toContain('Deprecated, earliest shutdown 2026-12-18');
+    }
     expect(field('geminiTtsLanguageCode').disabled).toBe(true);
     await change('apiKey', 'fake-gemini-key');
     await change('geminiTtsPrompt', 'cheerful');
@@ -230,7 +240,6 @@ describe('Provider maintenance flows with offline fixtures', () => {
     expect(field('geminiTtsLanguageCode').disabled).toBe(true);
     await change('geminiTtsModel', 'gemini-2.5-pro-preview-tts');
     expect(field('geminiTtsLanguageCode').value).toBe('en-US');
-    expect(container.textContent).toContain('earliest shutdown 2026-11-17');
     await change('engine', 'openai');
     await change('engine', 'geminiTts');
     expect(field('geminiTtsModel').value).toBe('gemini-3.8-flash-tts');
@@ -281,6 +290,84 @@ describe('Provider maintenance flows with offline fixtures', () => {
       expect(button(speakButton).disabled).toBe(true);
     },
   );
+});
+
+describe('AssemblyAI TTS 1.1 model and voice selection', () => {
+  it('requires an explicit voice from its OpenRouter catalog before playing MP3', async () => {
+    const model = 'assemblyai/assemblyai-tts-1-1';
+    await change('engine', 'openRouter');
+    await change('apiKey', 'fake-key');
+    await change('openRouterModel', model);
+    expect(button(speakButton).disabled).toBe(true);
+    expect(container.textContent).toContain('Language overrides');
+    routes.set(modelsRoute, () =>
+      jsonResponse({
+        data: [
+          { id: 'elevenlabs/eleven-v4', supported_voices: ['george'] },
+          { id: model, supported_voices: ['aai-antonioluis', 'aai-kanon'] },
+        ],
+      }),
+    );
+    await click(openRouterListButton);
+    const speaker = field('speaker') as HTMLSelectElement;
+    expect(Array.from(speaker.options).map((option) => option.value)).toEqual([
+      '',
+      'aai-antonioluis',
+      'aai-kanon',
+    ]);
+    expect(speaker.value).toBe('');
+    expect(button(speakButton).disabled).toBe(true);
+    await change('speaker', 'aai-antonioluis');
+    routes.set('POST https://openrouter.ai/api/v1/audio/speech', (init) => {
+      expect(JSON.parse(init.body as string)).toEqual({
+        model,
+        voice: 'aai-antonioluis',
+        input: field('text').value,
+        response_format: 'mp3',
+      });
+      return audioResponse();
+    });
+    await click(speakButton);
+    expect(audio.played).toHaveBeenCalledWith(mp3Bytes);
+    await change('openRouterModel', 'microsoft/mai-voice-2.1');
+    expect(speaker.value).toBe('');
+    expect(button(speakButton).disabled).toBe(true);
+  });
+});
+
+describe('Voxtral voice selection', () => {
+  it('offers Haruto by name only when the selected catalog includes his voice ID', async () => {
+    const model = 'mistralai/voxtral-mini-tts-3-0';
+    await change('engine', 'openRouter');
+    await change('openRouterModel', model);
+    await change('apiKey', 'fake-key');
+    routes.set(modelsRoute, () =>
+      jsonResponse({
+        data: [
+          { id: model, supported_voices: ['en_paul_neutral', 'voice_3133'] },
+        ],
+      }),
+    );
+    await click(openRouterListButton);
+    const speaker = field('speaker') as HTMLSelectElement;
+    expect(speaker.value).toBe('');
+    expect(
+      Array.from(speaker.options).find(
+        (option) => option.value === 'voice_3133',
+      )?.label,
+    ).toBe('Haruto (Japanese, voice_3133)');
+    await change('speaker', 'voice_3133');
+    expect(speaker.value).toBe('voice_3133');
+    expect(button(speakButton).disabled).toBe(false);
+    routes.set(modelsRoute, () =>
+      jsonResponse({
+        data: [{ id: model, supported_voices: ['en_paul_neutral'] }],
+      }),
+    );
+    await click(openRouterListButton);
+    expect(speaker.value).toBe('');
+    expect(speaker.textContent).not.toContain('Haruto');
+  });
 });
 
 describe('Qwen3 preset selection with offline audio', () => {
@@ -390,6 +477,47 @@ describe('Voice sample DOM flow with fake network and audio', () => {
     expect(audio.played).toHaveBeenCalledTimes(2);
   });
 
+  it('speaks with a built-in Aniwaffle voice, then a listed voice on the stereo model', async () => {
+    await change('engine', 'aniwaffle');
+    expect(field('speaker').value).toBe('builtin_voice_051');
+    await change('apiKey', 'awp_fixture');
+    await change('text', 'こんにちは');
+    const bodies: Record<string, unknown>[] = [];
+    routes.set('POST https://aniwaffle.com/v1/tts', (init) => {
+      expect(init.headers).toEqual({
+        Authorization: 'Bearer awp_fixture',
+        'Content-Type': 'application/json',
+      });
+      bodies.push(JSON.parse(init.body as string));
+      return audioResponse(new Uint8Array([1, 0, 2, 0]).buffer, 'audio/pcm');
+    });
+
+    await click(speakButton);
+    expect(bodies[0]).toEqual({
+      text: 'こんにちは',
+      voice_id: 'builtin_voice_051',
+      output_format: 'pcm_48000',
+      model: 'waffle:0.1-preview',
+    });
+    const played = audio.played.mock.lastCall?.[0] as ArrayBuffer;
+    expect(new TextDecoder().decode(played.slice(0, 4))).toBe('RIFF');
+
+    routes.set('GET https://aniwaffle.com/v1/voices', (init) => {
+      expect(init.headers).toEqual({ Authorization: 'Bearer awp_fixture' });
+      return jsonResponse({
+        voices: [{ id: 'variant_fixture', name: 'Fixture voice' }],
+      });
+    });
+    await click(listButton('Aniwaffle'));
+    expect(field('speaker').value).toBe('variant_fixture');
+    await change('aniwaffleModel', 'waffle:0.1-stereo-preview');
+    await click(speakButton);
+    expect(bodies[1]).toMatchObject({
+      voice_id: 'variant_fixture',
+      model: 'waffle:0.1-stereo-preview',
+    });
+  });
+
   it('sends both Cartesia 3.6 selectors with their chosen voice, format and pinned API version', async () => {
     await change('engine', 'cartesia');
     await change('apiKey', 'fake-cartesia-key');
@@ -448,7 +576,7 @@ describe('Voice sample DOM flow with fake network and audio', () => {
     expect(field('text').value).toBe('こんにちは');
   });
 
-  it.each(['drama-3', 'drama-3-preview'])(
+  it.each(['s3-pro', 'drama-3', 'drama-3-preview'])(
     'selects Fish %s explicitly through the real adapter and same-origin route',
     async (model) => {
       await change('engine', 'fishAudio');
@@ -458,6 +586,7 @@ describe('Voice sample DOM flow with fake network and audio', () => {
         (field('fishAudioModel') as HTMLSelectElement).options,
       );
       expect(modelOptions.map((option) => option.value)).toEqual([
+        's3-pro',
         's2.1-pro',
         's2.1-pro-free',
         's2-pro',
@@ -499,7 +628,10 @@ describe('Voice sample DOM flow with fake network and audio', () => {
       await change('speaker', 'fixture-fish-voice');
       await change('fishAudioFormat', 'wav');
       await change('fishAudioSpeed', '1.1');
-      const taggedText = '[calm] Hello <whisper>日本語 + & ?</whisper> [pause]';
+      const taggedText =
+        model === 's3-pro'
+          ? '[excited] こんにちは！'
+          : '[calm] Hello <whisper>日本語 + & ?</whisper> [pause]';
       await change('text', taggedText);
       const models: string[] = [];
       let expectedModel = 's2-pro';
@@ -1028,6 +1160,8 @@ describe('OpenRouter public-preview model flow with offline fixtures', () => {
       'elevenlabs/eleven-v4',
       'elevenlabs/eleven-v4-turbo',
       'qwen/qwen3-tts-1.7b',
+      'mistralai/voxtral-mini-tts-3-0',
+      'assemblyai/assemblyai-tts-1-1',
     ]);
 
     await change('apiKey', 'fake-openrouter-key');

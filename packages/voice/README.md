@@ -60,7 +60,7 @@ pnpm install @aituber-onair/voice
 
 - **Multiple TTS Engine Support**  
   Compatible with VOICEVOX, VoicePeak, OpenAI TTS, OpenRouter TTS (explicit opt-in), xAI TTS, Unreal Speech,
-  ElevenLabs, Fish Audio, Cartesia, Deepgram Flux, Inworld, Gradium, Gemini TTS, MiniMax,
+  ElevenLabs, Fish Audio, Cartesia, Deepgram Flux, Inworld, Gradium, Aniwaffle, Gemini TTS, MiniMax,
   AivisSpeech, Aivis Cloud, Web Speech API, and more
 - **Unified Interface**  
   Single API for all supported TTS engines
@@ -205,6 +205,19 @@ such as `ono_anna` for Japanese, as `speaker`. The integration returns
 one-shot MP3 as `audio/mpeg`; reference audio, speed, instructions, and
 streaming are not exposed.
 
+For Voxtral TTS 3, set `openRouterModel` to `mistralai/voxtral-mini-tts-3-0`.
+Set `speaker` to a preset ID such as `voice_3133` (Haruto, Japanese), a catalog
+slug such as `en_paul_neutral`, or the ID returned by Mistral for a saved voice.
+The engine requests MP3 and omits the speed parameter. [OpenRouter model parameters](https://openrouter.ai/api/v1/audio/speech/models/mistralai/voxtral-mini-tts-3-0) · [Mistral voice list](https://docs.mistral.ai/studio/audio/text-to-speech/voices)
+
+[AssemblyAI TTS 1.1](https://openrouter.ai/assemblyai/assemblyai-tts-1-1/)
+(`assemblyai/assemblyai-tts-1-1`) is an explicit one-shot MP3 option. Use an
+`aai-...` voice slug from the model’s OpenRouter catalog, such as
+`aai-antonioluis`. The model supports 25 languages with cross-lingual
+synthesis, so any catalog voice can speak any supported language. The
+integration does not expose language overrides or word timestamps and does not
+require a separate AssemblyAI key.
+
 Preview models are explicit compatibility options. This dedicated
 engine supports `microsoft/mai-voice-2.1` and
 `microsoft/mai-voice-2.1-flash` through OpenRouter's
@@ -325,7 +338,7 @@ required.
 ```typescript
 const voiceService = new VoiceService({
   engineType: 'elevenLabs',
-  speaker: 'JBFqnCBsd6RMkjVDRZzb',
+  speaker: '6WwXjDDEMyNmFG95zycZ',
   apiKey: 'your-elevenlabs-api-key',
   elevenLabsModel: 'eleven_flash_v2_5',
   elevenLabsOutputFormat: 'mp3_44100_128',
@@ -334,6 +347,8 @@ const voiceService = new VoiceService({
   elevenLabsUseSpeakerBoost: true,
 });
 ```
+
+All ElevenLabs Default voices expire on December 31, 2026. This example uses Eldrin - Crisp British Baritone, the suggested replacement for George. Its tone and style may differ. [ElevenLabs voice migration table](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 
 Use `elevenLabsApiUrl` to override the default
 `https://api.elevenlabs.io/v1/text-to-speech` endpoint. The `speaker` value is
@@ -379,9 +394,16 @@ const voiceService = new VoiceService({
 this integration; `s2.1-pro-free` must be selected explicitly and should not be
 treated as an SLA-backed production tier. Its free promotion ends on
 **2026-11-30**. Deprecated `s1` retires on **2026-12-31**; subsequent requests
-route to `s2.1-pro`. When migrating, change `(parenthesis)` emotion tags to
-`[bracket]` tags yourself; this engine does not convert them.
-See the [Fish Audio changelog](https://docs.fish.audio/developer-guide/getting-started/changelog).
+that specify `s1` are served by Fish Audio as `s3-pro`. When migrating, change
+`(parenthesis)` emotion tags to `[bracket]` tags yourself; this engine does not
+convert them. Output loudness may change. See the
+[Fish Audio migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1).
+
+Select `fishAudioModel: 's3-pro'` for [Fish Audio S3 Pro](https://fish.audio/blog/fish-audio-s3-pro/),
+which supports Japanese through the existing single-speaker HTTP route. Use a
+Fish Audio reference ID and API key. `s3-pro` is the paid tier; Fish Audio's
+separate free `s3-pro-free` model (available through 2026-12-31) is not offered
+by this integration. The default remains `s2-pro`.
 
 Released models for directed performances are explicit choices. Select
 `fishAudioModel: 'drama-3'` for Drama 3, [released October 13, 2026](https://fish.audio/blog/fish-audio-drama-3/).
@@ -558,6 +580,43 @@ list requests may fail if the Gradium API does not allow direct CORS access;
 use a backend proxy for production browser UIs that need dynamic Gradium voice
 selection.
 
+### Aniwaffle
+[Aniwaffle](https://aniwaffle.com) TTS (Waffle models) through the one-shot
+REST endpoint `POST https://aniwaffle.com/v1/tts`, using direct `fetch` calls.
+The engine requests 48 kHz 16-bit PCM and wraps it in a WAV, so browsers and
+Node.js play it without an extra decoder.
+
+```typescript
+const voiceService = new VoiceService({
+  engineType: 'aniwaffle',
+  speaker: 'builtin_voice_051',
+  apiKey: process.env.ANIWAFFLE_API_KEY,
+  // Optional: Waffle Stereo instead of the default Waffle Mono
+  aniwaffleModel: 'waffle:0.1-stereo-preview',
+});
+```
+
+- `speaker` is sent as `voice_id`. Built-in voices such as
+  `builtin_voice_051` work in every workspace.
+  `getVoiceEngineVoiceList('aniwaffle', { apiKey })` returns the built-in
+  voices and the workspace's own cloned voices.
+- Omit `aniwaffleModel` for Waffle Mono (`waffle:0.1-preview`).
+  `waffle:0.1-flash-preview` starts speaking sooner.
+  `waffle:0.1-stereo-preview` returns
+  two-channel audio and supports position tags such as `<left:near>`. See
+  [models](https://aniwaffle.com/docs/models) and
+  [stereo](https://aniwaffle.com/docs/stereo).
+- Emotion: `happy`, `sad`, `angry` and `surprised` wrap the line in the
+  matching Waffle tag, so `[happy] Hello!` is sent as `<happy>Hello!</happy>`.
+  `talk` and `neutral` send the text as is. A line that already contains
+  Waffle span tags, such as `<whispering>` or `<left:near>`, is sent
+  unchanged. See [emotion and sound tags](https://aniwaffle.com/docs/emotion-tags).
+- Square-bracket sound tags such as `[laughing]` are removed by the package's
+  emotion parser before they reach the engine, so they are not spoken.
+- The API accepts cross-origin requests, so the engine and voice list work
+  directly from the browser with the user's own API key.
+- Use `aniwaffleApiUrl` to override the default endpoint.
+
 ### OpenAI-Compatible TTS
 OpenAI-compatible speech endpoints for self-hosted servers such as Kokoro FastAPI.
 
@@ -710,9 +769,9 @@ Gemini API text-to-speech supports `gemini-3.8-flash-lite-tts` for fast,
 cost-efficient speech and `gemini-3.8-flash-tts` for more expressive speech.
 `gemini-3.8-flash-tts` is the default. Deprecated legacy models
 `gemini-3.1-flash-tts-preview`, `gemini-2.5-flash-preview-tts`, and
-`gemini-2.5-pro-preview-tts` remain selectable for compatibility, with earliest
-shutdown on **2026-11-17**. Use either 3.8 model as the replacement; see
-[Gemini deprecations](https://ai.google.dev/gemini-api/docs/deprecations).
+`gemini-2.5-pro-preview-tts` remain selectable for compatibility. Their earliest
+possible shutdown date is **2026-12-18**. Google recommends either 3.8 model
+as a replacement. [Gemini deprecations](https://aistudio.google.com/docs/deprecations).
 Both 3.8 models use the Interactions API and return WAV audio; preview models
 continue to use `generateContent`.
 
@@ -929,8 +988,8 @@ const voiceService = new VoiceService({
 
 - **OpenRouter TTS (explicit opt-in)**
   - Required model: `openRouterModel` (no default)
-  - Voice: `speaker`, a MAI full ID or ElevenLabs catalog slug
-  - Speech endpoint: `openRouterApiUrl`; MAI PCM wrapped as 24 kHz mono WAV, ElevenLabs MP3 returned directly
+  - Voice: `speaker`, the voice ID or slug for the selected model
+  - Speech endpoint: `openRouterApiUrl`. MAI returns 24 kHz mono PCM wrapped as WAV. ElevenLabs, Qwen3 TTS, and Voxtral TTS 3 return MP3.
   - Voice-list options: `openRouterModel`, optional `openRouterModelsApiUrl`
 
 - **xAI TTS**
@@ -974,6 +1033,11 @@ const voiceService = new VoiceService({
   - Identity/output: `speaker`, `gradiumModel`, `gradiumOutputFormat`
   - Voice controls: `gradiumTemperature`, `gradiumPaddingBonus`, `gradiumRewriteRules`
   - Deprecated compatibility option: `gradiumVoiceSimilarity` (`cfg_coef`); ignored by the current TTS model
+
+- **Aniwaffle**
+  - Endpoint: `aniwaffleApiUrl`
+  - Identity/model: `speaker`, `aniwaffleModel`
+  - Output: 48 kHz WAV (mono or stereo, set by the model)
 
 - **VOICEVOX**
   - Endpoint: `voicevoxApiUrl`
@@ -1085,6 +1149,12 @@ try {
 - Flagship voice presets provide readable names for browser speaker selectors
 - Dynamic voice-list lookups may require a backend proxy in browser apps if the provider blocks direct CORS access
 
+### Aniwaffle Features
+- Cloud TTS endpoint with Bearer API key authentication
+- Maps `happy`, `sad`, `angry` and `surprised` to Waffle emotion tags
+- Waffle Mono or Waffle Stereo through `aniwaffleModel`
+- Voice list includes built-in and workspace voices; works from the browser
+
 ### MiniMax Features
 - 24 language support with automatic detection
 - HD quality audio output
@@ -1190,7 +1260,7 @@ const voices = await getVoiceEngineVoiceList('elevenLabs', {
 
 `getVoiceEngineVoiceList()` returns normalized `{ id, label }` items for
 engines that expose list APIs: VOICEVOX, AivisSpeech, Aivis Cloud, xAI,
-ElevenLabs, Fish Audio, Cartesia, Deepgram Flux, Inworld, Gradium, and Web Speech API. Pass
+ElevenLabs, Fish Audio, Cartesia, Deepgram Flux, Inworld, Gradium, Aniwaffle, and Web Speech API. Pass
 local `apiUrl` for VOICEVOX-compatible servers, `apiKey` for cloud engines that
 require it, and `language` for Fish Audio, Cartesia, or Inworld filtering.
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { OpenRouterTtsModel } from '@aituber-onair/voice';
 import {
+  ANIWAFFLE_VOICE_OPTIONS,
   DEEPGRAM_PRESET_VOICE_OPTIONS,
   ENGINE_DEFAULTS,
   GEMINI_TTS_VOICES,
@@ -94,6 +95,7 @@ export function EngineSelector({
     engine === 'deepgram' ||
     engine === 'inworld' ||
     engine === 'gradium' ||
+    engine === 'aniwaffle' ||
     engine === 'geminiTts' ||
     engine === 'openaiCompatible' ||
     engine === 'aivisCloud' ||
@@ -107,6 +109,7 @@ export function EngineSelector({
     engine === 'cartesia' ||
     engine === 'deepgram' ||
     engine === 'gradium' ||
+    engine === 'aniwaffle' ||
     engine === 'voicevox' ||
     engine === 'aivisSpeech' ||
     engine === 'voicepeak';
@@ -131,7 +134,10 @@ export function EngineSelector({
             </option>
             {speakerOptions.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {openRouterModel === 'mistralai/voxtral-mini-tts-3-0' &&
+                option.id === 'voice_3133'
+                  ? 'Haruto (Japanese, voice_3133)'
+                  : option.label}
               </option>
             ))}
           </select>
@@ -156,8 +162,9 @@ export function EngineSelector({
           <p className="helper-text">
             Choose a model and enter an OpenRouter API key, then fetch its
             supported voices. Changing the model, key, or models URL clears the
-            voice selection. Match your text to the voice locale; Japanese is
-            not currently listed in the MAI voice catalog.
+            voice selection. Match your text to the voice locale.
+            {openRouterModel.startsWith('microsoft/') &&
+              ' Japanese is not currently listed in the MAI voice catalog.'}
           </p>
         </div>
       );
@@ -317,11 +324,13 @@ export function EngineSelector({
       );
     }
 
-    if (engine === 'xai') {
+    if (engine === 'xai' || engine === 'aniwaffle') {
       const hasFetchedSpeakerOptions = speakerOptions.length > 0;
-      const xaiSpeakerOptions = hasFetchedSpeakerOptions
+      const listedSpeakerOptions = hasFetchedSpeakerOptions
         ? speakerOptions
-        : XAI_VOICE_OPTIONS;
+        : engine === 'aniwaffle'
+          ? ANIWAFFLE_VOICE_OPTIONS
+          : XAI_VOICE_OPTIONS;
 
       return (
         <div className="form-group">
@@ -331,7 +340,7 @@ export function EngineSelector({
             value={speaker}
             onChange={(e) => onSpeakerChange(e.target.value)}
           >
-            {xaiSpeakerOptions.map((option) => (
+            {listedSpeakerOptions.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
               </option>
@@ -344,6 +353,7 @@ export function EngineSelector({
               onClick={onFetchSpeakers}
               disabled={isFetchingSpeakers || !apiKey.trim()}
               title={!apiKey.trim() ? 'API Keyを入力してください' : undefined}
+              aria-label={`${engine === 'aniwaffle' ? 'Aniwaffle' : 'xAI'} の話者一覧を取得`}
             >
               {isFetchingSpeakers
                 ? '取得中...'
@@ -741,6 +751,7 @@ export function EngineSelector({
           <option value="deepgram">Deepgram Flux (English / Japanese)</option>
           <option value="inworld">Inworld</option>
           <option value="gradium">Gradium</option>
+          <option value="aniwaffle">Aniwaffle</option>
           <option value="openaiCompatible">OpenAI-Compatible TTS</option>
           <option value="piperPlus">Piper Plus (Browser WASM)</option>
           <option value="webSpeech">Web Speech API (Browser)</option>
@@ -771,12 +782,28 @@ export function EngineSelector({
               ElevenLabs v4 Turbo
             </option>
             <option value="qwen/qwen3-tts-1.7b">Qwen3 TTS 1.7B</option>
+            <option value="mistralai/voxtral-mini-tts-3-0">
+              Voxtral TTS 3
+            </option>
+            <option value="assemblyai/assemblyai-tts-1-1">
+              AssemblyAI TTS 1.1
+            </option>
           </select>
-          {openRouterModel === 'qwen/qwen3-tts-1.7b' ? (
+          {openRouterModel === 'mistralai/voxtral-mini-tts-3-0' ? (
+            <p className="helper-text">
+              Fetch model voices and choose Haruto for Japanese speech. Audio is
+              returned as MP3.
+            </p>
+          ) : openRouterModel === 'qwen/qwen3-tts-1.7b' ? (
             <p className="helper-text">
               One-shot MP3 speech using preset voices, including ono_anna for
               Japanese. Speed, instructions, and reference audio are not
               exposed.
+            </p>
+          ) : openRouterModel === 'assemblyai/assemblyai-tts-1-1' ? (
+            <p className="helper-text">
+              One-shot MP3 speech; any catalog voice can speak the 25 supported
+              languages. Language overrides and word timestamps are not exposed.
             </p>
           ) : openRouterModel.startsWith('elevenlabs/') ? (
             <p className="helper-text">

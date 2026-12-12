@@ -297,6 +297,16 @@ Chat Completions形式を維持し、認証情報を別URLへ転送せず、こ�
 [Model API reference](https://developers.openai.com/api/docs/models/gpt-6.1-sol)、
 [API guide](https://developers.openai.com/api/docs/guides/latest-model)。
 
+GPT-6.3 Astra（`gpt-6.3-astra`、`MODEL_GPT_6_3_ASTRA`）はOpenAI直接APIで
+明示選択でき、テキスト・画像入力、ストリーミング、関数呼び出しに対応します。
+利用にはモデルにアクセスできるOpenAI APIキーが必要です。既定はResponses APIで、
+GPT-6.2と同様に、このパッケージはツールやMCPをResponses経由で送信します。ツールなしならChat Completionsも使えます。
+カスタムエンドポイントでのツール利用は送信前に拒否します。推論レベルは
+`low`、`medium`、`high`、`xhigh`、`max`で、`none`と`minimal`は
+パッケージ既定の`low`へ補正します。この実装は音声入力、動画理解、
+Persistent Reasoningには対応しません。
+[OpenAI公式仕様](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+
 ツールにResponsesが必要なモデルは、既定でResponsesを使います。
 GPT-6.2 Sol（`gpt-6.2-sol`、`MODEL_GPT_6_2_SOL`）とAstra
 （`gpt-6.2-astra`、`MODEL_GPT_6_2_ASTRA`）は明示選択でき、画像入力、
@@ -640,8 +650,7 @@ const aituberChatService = ChatServiceFactory.createChatService('openai', {
 - `gpt-5.4` – コーディング、指示追従、長い文脈を伴うエージェント用途を強化した一世代前の GPT-5 系モデル。
 - `gpt-5.4-mini` – コーディング、ツール利用、マルチモーダル用途向けの高速な GPT-5.4 系小型モデル。
 
-プロバイダーのデフォルトは `gpt-5.6-luna` です。OpenAI が `gpt-5-nano` の
-後継として案内しているモデルで、応答速度を優先して
+プロバイダーのデフォルトは `gpt-5.6-luna` です。応答速度を優先して
 `reasoning_effort: 'none'` をデフォルトにしています。
 
 OpenAI が非推奨にした、または提供を終了したモデルは、既存コードがコンパイル
@@ -655,8 +664,11 @@ OpenAI API 側でエラーになります。
 | `gpt-4.1-nano` | 2026-10-23 に提供終了 | `gpt-5.6-luna` |
 | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini` | 日付付きスナップショットは2026-10-14に非推奨化、2027-01-14に提供終了予定 | `gpt-6-luna` |
 | `o1-mini` | 2025 年に提供終了 | `gpt-5.6-sol` |
-| `gpt-5`, `gpt-5-mini`, `gpt-5-nano` | 2026-12-11 に提供終了予定 | `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` |
-| `gpt-5.1`, `gpt-5.4-nano` | 2027-04-01 に提供終了予定 | `gpt-6-sol`, `gpt-6-luna` |
+| `gpt-5` | 2026-12-11 に提供終了予定 | `gpt-6.2-sol` |
+| `gpt-5-mini` | 2026-12-11 に提供終了予定 | `gpt-6.1-terra` |
+| `gpt-5-nano` | 2026-12-11 に提供終了予定 | `gpt-6-luna` |
+| `gpt-5.1` | 2027-04-01 に提供終了予定 | `gpt-6.2-sol` |
+| `gpt-5.4-nano` | 2027-04-01 に提供終了予定 | `gpt-6-luna` |
 
 詳しくは [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) を参照してください。
 
@@ -866,6 +878,20 @@ Gemini 2.5 ProとFlashは2026-11-02に非推奨となりました。定数は
 
 #### OpenRouter
 
+Qwen4 35B A3B（`qwen/qwen4-35b-a3b`）とMiniMax M4（`minimax/minimax-m4`）は、有料の明示選択肢です。
+Chat Completionsでテキスト・画像入力、ストリーミング、ツール呼び出しに対応します。
+Qwenは `none`（SDK既定）、`low`、`high`、`xhigh` に対応します。
+M4は思考必須で、`low`（SDK既定）、`medium`、`high`、`xhigh`、`max` に対応します。
+どちらも推論トークン予算の設定は送信せず、プロバイダーの既定モデルも変更しません。
+
+**MiniMax M4:** 現在の唯一の提供元はOpenRouter上で暫定（Provisional）扱いで、セキュリティ審査は完了していません。
+利用にはOpenRouterのアカウントで暫定プロバイダーを許可する必要があります。データ取り扱いをご確認のうえご自身で判断してください。AITuber OnAirはプライバシー設定を変更しません。
+ツールやチャットの継続には返却された `assistant_message` をメモリー上で保持してください。
+思考情報は、生成したサービスインスタンスから同じモデル・エンドポイントにだけ再送されます。返信には表示されず、JSONへの保存やサービスインスタンスの作り直しでは引き継がれません。
+
+[Qwenのエンドポイント情報](https://openrouter.ai/api/v1/models/qwen/qwen4-35b-a3b/endpoints)、
+[MiniMax M4のモデル情報](https://openrouter.ai/minimax/minimax-m4)を参照してください。動画入力と実APIでの生成は検証範囲外です。
+
 OpenRouterのGemini 4 Neonは`google/gemini-4-neon`（`MODEL_GOOGLE_GEMINI_4_NEON`）です。
 画像入力・ストリーミング・ツールに対応し、思考は必須です。`xhigh`・`high`・`medium`・`low`を選択でき、初期値は`low`です。
 推論トークン予算は送信せず、暗黙の出力予算は65,536です。より小さな明示上限も保持します。
@@ -895,6 +921,12 @@ OpenRouterのGemini 4 Neonは`google/gemini-4-neon`（`MODEL_GOOGLE_GEMINI_4_NEO
 | `bytedance-seed/seed-2-1-turbo` | 表示切り替えのみ。レベル・トークン予算は未対応 |
 | `nvidia/nemotron-3.5-super-vl` | 表示切り替えのみ。レベル・トークン予算は未対応 |
 | `sakana/sakana-namazu` | none, high (none) |
+| `z-ai/glm-5.4` | max, high, low (low) |
+| `stepfun/step-5` | max, xhigh, high, medium, low (low) |
+
+OpenRouter の有料モデル `z-ai/glm-5.4`（`MODEL_ZAI_GLM_5_4`）は、テキスト・画像入力、ストリーミング、ツール呼び出しに対応します。推論は必須です。OpenRouter の既定値は `max` ですが、SDK はチャットの待ち時間を抑えるため `low` を使います。出力上限は `max_tokens` で指定できます。推論専用のトークン予算は送信しません。[OpenRouter のモデル情報](https://openrouter.ai/z-ai/glm-5.4)
+
+Step 5（`MODEL_STEPFUN_STEP_5`）のコンテキスト長は100万トークンです。推論は必須で、OpenRouter の初期値は `max` です。SDK は応答速度を優先して `low` を使い、推論トークン予算は送信しません。[OpenRouter のモデル情報](https://openrouter.ai/stepfun/step-5)
 
 この5モデルは既存のOpenRouter APIキーとChat Completionsエンドポイントを使います。
 GPT-6.2 SolとAstraは推論が必須のため、カタログの`medium`ではなく、応答速度を考慮して
@@ -935,19 +967,16 @@ OpenRouterのカタログから削除された`inception/mercury-2.5`と
 代わりに`google/gemma-4-31b-it:free`または`moonshotai/kimi-k3.1-pro`を使用してください。
 OpenRouter版のGPT-4系IDは現行カタログに存在するため、対応を継続しています。
 
-次のモデルは既定を変更せず、OpenRouterのChat Completions経由で明示選択できます。テキスト専用の選択肢はNemotron 3.5 Lightning、Solar Mini4、Solar Pro 4、Ling 3.1 Flashで、それ以外は画像入力にも対応します。ファイル・音声・動画入力の対応を意味するものではありません。
+次のモデルは既定を変更せず、OpenRouterのChat Completions経由で明示選択できます。テキスト専用の選択肢はNemotron 3.5 Lightning、Solar Mini 4.5、Solar Pro 4、Ling 3.1 Flashで、それ以外は画像入力にも対応します。ファイル・音声・動画入力の対応を意味するものではありません。
 
 | Model ID | 推論レベル（package既定） |
 | --- | --- |
 | `mistralai/mistral-large-4-0` | `none`（パッケージ既定）、`high`（上流既定）。推論トークン予算なし |
-| `unbiased/pareto-26.9` | 推論レベル選択なし（プロバイダー既定） |
 | `anthropic/claude-haiku-5.5` | none, low, medium, high, xhigh, max (none) |
 | `deepseek/deepseek-v4.1-flash-1017` | none, low, high, max (none) |
 | `moonshotai/kimi-k3.1-pro` | none, low, high, max (none) |
 | `minimax/minimax-m3.1-flash` | low, medium, high, xhigh, max (low) |
-| `unbiased/pareto-26.10` | 推論レベル選択なし。推論トークン予算なし |
 | `inclusionai/ling-3.0-flash-vl` | 推論レベル選択なし。推論トークン予算なし |
-| `nex-agi/nex-n2.5-pro` | none, medium, high (none) |
 | `openai/gpt-6.1-sol` | max, xhigh, high, medium, low (low) |
 | `openai/gpt-6.1-terra` | none, low, medium, high, xhigh, max (none) |
 | `openai/gpt-6-sol` | max, xhigh, high, medium, low, none (none) |
@@ -966,36 +995,30 @@ OpenRouter版のGPT-4系IDは現行カタログに存在するため、対応を
 | `google/gemini-4-carbon` | high, medium, low (low)。思考必須、推論トークン予算は未対応 |
 | `google/gemini-4-hydrogen` | high, medium, low (low)。思考必須、推論トークン予算は未対応 |
 | `meta/muse-ember` | max, xhigh, high, medium, low, minimal (minimal)。思考必須、推論トークン予算は未対応 |
+| `meta/muse-ember-1.1:free` | max, xhigh, high, medium, low, minimal (minimal)。思考必須、推論トークン予算は未対応 |
 | `thinkingmachines/inkling-2-small` | max, high, medium, low, minimal (minimal)。思考必須、推論トークン予算は未対応 |
-| `nex-agi/nex-n2.6` | high, medium (medium)。思考必須、推論トークン予算は未対応 |
-| `inclusionai/ling-3.2-flash:free` | 推論レベル・トークン予算の選択なし（プロバイダー既定） |
 | `qwen/qwen3.8-max-0902` | xhigh, high, medium, low, minimal (minimal) |
 | `meta/muse-spark-1.3` | max, xhigh, high, medium, low, minimal (minimal) |
 | `inclusionai/ling-3.1-flash` | 推論レベルの選択なし（プロバイダー既定） |
 | `upstage/solar-pro4` | none, minimal, low, medium, high, xhigh, max (none) |
-| `upstage/solar-mini4` | none, minimal, low, medium, high, xhigh, max (none) |
+| `upstage/solar-mini-4-5` | none, low, medium, high, xhigh, max (none) |
 | `xiaomi/mimo-v2.6-flash` | No effort selector (provider default) |
+| `xiaomi/mimo-v2.6-flash-mopd` | 推論レベルはプロバイダーの既定値を使用 |
 | `nvidia/nemotron-3.5-lightning` | No effort selector (provider default) |
 | `qwen/qwen3.8-27b` | No effort selector (provider default) |
 | `qwen/qwen3.8-omni-flash` | No effort selector (provider default) |
 | `google/gemma-4-31b-it:free` | 推論レベル選択なし（プロバイダー既定） |
 | `nvidia/nemotron-3.5-super-vl:free` | 推論レベル選択なし（プロバイダー既定） |
 
-追加の明示選択モデルは上の表のとおりです。追加モデルは画像入力に対応します。すべてツールとストリーミングに対応します。MiniMax M3.1 Flashの推論は無効化できず、非対応の設定は `low` に戻します。Pareto 26.10には推論パラメーターを送りません。Ling 3.0 Flash VLは推論の表示切り替えのみで、推論レベルやトークン予算は送信しません。LingとNex Proは有料IDです。
+表のモデルはツールとストリーミングに対応します。MiniMax M3.1 Flashの推論は無効化できず、非対応の設定は `low` に戻します。有料の Ling 3.0 Flash VL では推論の表示を切り替えられます。推論レベルとトークン予算は送信しません。
 
 仕様は[OpenRouterモデルカタログ](https://openrouter.ai/api/v1/models)と[Chat Completions仕様](https://openrouter.ai/docs/api-reference/overview)で確認しています。
 
-追加のMuse Ember・Inkling 2 Small・Nex N2.6・Ling 3.2 Flash Freeは、画像入力・ツール・ストリーミングに対応し、
-既存の`/api/v1/chat/completions`を使用します。無料モデルとして掲載するのはLingの`:free`付きIDだけです。
-必須の思考で最小の対応レベルを使うため、Muse EmberとInklingの初期値は`minimal`、Nex N2.6は`medium`です。
-Nex N2.5 Proと異なり、N2.6は思考を無効化できません。Lingでは推論レベルとトークン予算を送信せず、
-`includeReasoning`による表示設定を維持します。ファイル・音声・動画入力は追加していません。
-公式API使用例: [Muse Ember](https://openrouter.ai/meta/muse-ember?view=api)、
-[Inkling 2 Small](https://openrouter.ai/thinkingmachines/inkling-2-small?view=api)、
-[Nex N2.6](https://openrouter.ai/nex-agi/nex-n2.6?view=api)、
-[Ling 3.2 Flash Free](https://openrouter.ai/inclusionai/ling-3.2-flash:free?view=api)。
+Muse Ember 1.1 Free（`meta/muse-ember-1.1:free`）は、テキスト・画像入力、ストリーミング、ツール呼び出しに対応する利用上限付きの無料モデルです。Chat React サンプルでは **Muse Ember 1.1 (Free, OpenRouter)** を選ぶか、SDK では OpenRouter モデルに `MODEL_META_MUSE_EMBER_1_1_FREE` を指定します。プロバイダーのデフォルトは変わりません。[モデル詳細](https://openrouter.ai/meta/muse-ember-1.1%3Afree/)・[無料モデルの利用上限](https://openrouter.ai/docs/api/reference/limits)。
 
-モデル別の推論レベル・トークン予算が公開されていない場合、その制御値は送信しません。現在該当する明示選択モデルは`nvidia/nemotron-3.5-lightning`、`qwen/qwen3.8-27b`、`qwen/qwen3.8-omni-flash`、`xiaomi/mimo-v2.6-flash`、`inclusionai/ling-3.1-flash`、`inclusionai/ling-3.2-flash:free`、`google/gemma-4-31b-it:free`、`nvidia/nemotron-3.5-super-vl:free`です。既存設定の`reasoning_effort`と`reasoningMaxTokens`もこれらのモデルでは省略します。`includeReasoning`による推論出力の表示設定は維持します。[推論設定の仕様](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)を参照してください。
+Muse Ember と Inkling 2 Small は画像入力に対応します。どちらも推論が必須のため、初期値は最小の `minimal` です。[Muse Ember](https://openrouter.ai/meta/muse-ember?view=api)、[Inkling 2 Small](https://openrouter.ai/thinkingmachines/inkling-2-small?view=api)。
+
+モデル別の推論レベル・トークン予算が公開されていない場合、その制御値は送信しません。現在該当する明示選択モデルは`nvidia/nemotron-3.5-lightning`、`qwen/qwen3.8-27b`、`qwen/qwen3.8-omni-flash`、`xiaomi/mimo-v2.6-flash`、`xiaomi/mimo-v2.6-flash-mopd`、`inclusionai/ling-3.1-flash`、`google/gemma-4-31b-it:free`、`nvidia/nemotron-3.5-super-vl:free`です。既存設定の`reasoning_effort`と`reasoningMaxTokens`もこれらのモデルでは省略します。`includeReasoning`による推論出力の表示設定は維持します。[推論設定の仕様](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)を参照してください。
 
 Solar Pro 4（`upstage/solar-pro4`）はテキスト専用の明示選択肢です。
 Reactサンプルで **OpenRouter → Solar Pro 4** を選び、OpenRouter APIキーを入力します。
@@ -1009,15 +1032,16 @@ Reactサンプルで **OpenRouter → Solar Pro 4** を選び、OpenRouter API�
 [モデル別エンドポイント情報](https://openrouter.ai/api/v1/models/upstage/solar-pro4/endpoints)と
 [OpenRouter APIリファレンス](https://openrouter.ai/docs/api_reference/overview)を参照してください。
 
-Solar Mini4はテキスト会話向けの明示選択肢です。推論は既定で無効にし、
-`minimal`を含む対応レベルをそのまま送信します。推論トークン予算は省略します。
+Solar Mini 4.5（`upstage/solar-mini-4-5`）はテキスト専用です。React サンプルの OpenRouter から選択できます。ストリーミングとツール呼び出しに対応します。会話の応答速度を優先して推論の初期値は `none` とし、`minimal` を指定した場合も `none` を送ります。推論トークン予算は送信しません。[OpenRouter のエンドポイント情報](https://openrouter.ai/api/v1/models/upstage/solar-mini-4-5/endpoints)。
+
 MiMo V2.6 Flashはテキスト・画像入力に対応し、音声・動画入力は本パッケージの
 対応範囲外です。MiMoでは推論レベルや予算を送らず、
 プロバイダーの既定動作を使います。`includeReasoning`は上流レスポンスに
 推論を含めるかを制御し、推論計算の無効化や本パッケージへの推論表示の追加を
 意味しません。
-[Solar Mini4](https://openrouter.ai/upstage/solar-mini4)、
 [MiMo V2.6 Flash](https://openrouter.ai/xiaomi/mimo-v2.6-flash)を参照してください。
+
+通常版より料金の高い MOPD 版を使うには、`xiaomi/mimo-v2.6-flash-mopd`（`MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD`）を指定します。テキスト・画像入力、ストリーミング、ツール呼び出しに対応し、コンテキスト長は1,048,576トークンです。通常版と同じく推論は任意で、SDK は推論レベルと推論トークン予算を送信しません。[OpenRouter のモデル情報](https://openrouter.ai/xiaomi/mimo-v2.6-flash-mopd)
 
 プロバイダーのデフォルトは `google/gemma-4-31b-it:free` です。テキスト・画像入力と
 ツール呼び出しに対応した無料モデルで、OpenRouter のカタログから
@@ -1025,16 +1049,6 @@ MiMo V2.6 Flashはテキスト・画像入力に対応し、音声・動画入�
 `google/gemma-4-31b-it:free` と `nvidia/nemotron-3.5-super-vl:free` を返します。
 無料モデルは入れ替わりが多いため、そのとき使える `:free` モデルは後述の
 `refreshOpenRouterFreeModels` で取得してください。
-
-OpenRouter のカタログから消えた ID は `OPENROUTER_DEPRECATED_MODELS` として
-定数を残していますが、supported models からは外しています。対象は
-`openai/gpt-oss-20b:free`、`~openai/gpt-latest`、`anthropic/claude-opus-4`、
-`anthropic/claude-sonnet-4`、`google/gemini-2.5-flash-lite-preview-09-2025`、
-`kwaipilot/kat-coder-air-v2.5`、`kwaipilot/kat-coder-pro-v2.5`、
-`unbiased/pareto-26.10-preview`、`apodex/apodex-1.1-mini:free`、
-`inclusionai/ling-3.0-flash-vl:free`、`nex-agi/nex-n2.5-mini:free`、
-`nex-agi/nex-n2.5-pro:free` です。Pareto のプレビュー版の代わりには
-`unbiased/pareto-26.9` を使ってください。
 
 Mistral Large 4（`mistralai/mistral-large-4-0`）は、テキスト・画像入力、
 テキスト出力、ストリーミング、ツール呼び出しに対応する明示選択の公開プレビューです。
@@ -1058,23 +1072,6 @@ CORSや実API生成を検証するものではありません。実APIでの生�
 [モデル一覧](https://openrouter.ai/api/v1/models)、
 [モデルページ](https://openrouter.ai/mistralai/mistral-large-4-0)、
 [Chat Completions仕様](https://openrouter.ai/docs/api/reference/overview)を参照してください。
-
-Pareto 26.9（`unbiased/pareto-26.9`）はテキスト・画像入力、ストリーミング、
-自動ツール選択に対応する安定版の明示選択肢です。**OpenRouter → Pareto 26.9**
-を選びOpenRouterのAPIキーを入力するか、`ChatServiceFactory`で`openrouter`と
-このモデルIDを指定します。既存の既定モデルと並び順は維持します。
-Bearer認証付きJSONを`https://openrouter.ai/api/v1/chat/completions`へ送り、
-`choices[].message`またはSSEの`choices[].delta`を処理します。出力トークン上限に
-対応します。推論制御は公開されていないため、推論レベル・予算・`includeReasoning`
-を無視し推論オブジェクト全体を省略します。サンプルは推論レベル・予算欄を隠します。
-ツールはパッケージAPIで利用できますが、サンプルUIにはツール設定がありません。
-構造化出力の強制とファイル・音声・動画入力は対応範囲外です。
-[モデルページ](https://openrouter.ai/unbiased/pareto-26.9)と
-[Chat Completionsクイックスタート](https://openrouter.ai/docs/quickstart)でモデルと
-API経路を確認しています。[ブラウザ認証ガイド](https://openrouter.ai/docs/guides/overview/auth/oauth)
-はブラウザから直接送信する構成を説明しています。プロキシは追加しません。
-モック通信・DOMテストはパッケージ動作の確認であり、実API生成・認証付きCORSの
-検証ではありません。実API生成やCORSプローブは実施していません。
 
 Ling 3.1 Flash（`inclusionai/ling-3.1-flash`）はテキスト専用の明示選択肢です。
 OpenRouterのAPIキーとともに`openrouter`プロバイダーおよびこのモデルIDを指定するか、
@@ -1113,16 +1110,16 @@ OpenAI直結のエンドポイント制約は適用しません。Claude 5.5の�
 
 | パッケージの effort | モデル ID |
 | --- | --- |
-| `none` | `~openai/gpt-mini-latest`, `openai/gpt-5.6-sol`, `openai/gpt-5.6-terra`, `openai/gpt-5.6-luna`, `openai/gpt-5.5`, `~anthropic/claude-haiku-latest`, `anthropic/claude-opus-5`, `anthropic/claude-opus-4.8`, `~moonshotai/kimi-latest`, `moonshotai/kimi-k3` |
-| `minimal` | `openai/gpt-5-mini`, `openai/gpt-5-nano`, `google/gemini-3.6-flash`, `google/gemini-3.5-flash-lite` |
+| `none` | `upstage/solar-mini-4-5`, `~openai/gpt-mini-latest`, `openai/gpt-5.6-sol`, `openai/gpt-5.6-terra`, `openai/gpt-5.6-luna`, `openai/gpt-5.5`, `~anthropic/claude-haiku-latest`, `anthropic/claude-opus-5`, `anthropic/claude-opus-4.8`, `~moonshotai/kimi-latest`, `moonshotai/kimi-k3` |
+| `minimal` | `google/gemini-3.6-flash`, `google/gemini-3.5-flash-lite` |
 | `low` | `openai/gpt-5.1-codex`, `~anthropic/claude-sonnet-latest`, `anthropic/claude-fable-5`, `~google/gemini-pro-latest`, `~google/gemini-flash-latest`, `google/gemini-3.7-flash`, `~x-ai/grok-latest`, `x-ai/grok-4.6`, `x-ai/grok-4.5` |
 | `medium` | `openai/gpt-5.5-pro` |
 
 最小 effort が `medium` 以上のモデルは、プロバイダーの既定モデルにはしません。
 現在は `openai/gpt-5.5-pro` が該当し、最小値は `medium` です。
 動的ルーター、推論非対応モデル、effort の段階指定が文書化されていないモデルには、
-今回自動設定を追加していません。OpenRouter の Gemini 2.5、Claude Haiku 4.5、
-GLM-4.x、Kimi K2.5/K2.7 Code はカタログに effort の許容値がなく、上流の thinking
+今回自動設定を追加していません。OpenRouter の Claude Haiku 4.5、
+GLM-4.x、Kimi K2.7 Code はカタログに effort の許容値がなく、上流の thinking
 既定動作を維持します。[モデルカタログ](https://openrouter.ai/api/v1/models)、
 [推論設定](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens#discovering-per-model-reasoning-options)。
 
@@ -1158,19 +1155,19 @@ const openRouterService = ChatServiceFactory.createChatService('openrouter', {
 - サポート対象モデル（キュレーション済み）:
   - `openrouter/auto`, `openrouter/auto-beta`
   - `openrouter/fusion`
+  - `upstage/solar-mini-4-5`
   - `google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-super-vl:free`
   - `~openai/gpt-mini-latest`
   - `openai/gpt-5.6-sol`, `openai/gpt-5.6-terra`, `openai/gpt-5.6-luna`
   - `openai/gpt-5.5-pro`, `openai/gpt-5.5`
-  - `openai/gpt-5.1-codex`, `openai/gpt-5-mini`, `openai/gpt-5-nano`
+  - `openai/gpt-5.1-codex`
   - `openai/gpt-4o`, `openai/gpt-4.1-mini`, `openai/gpt-4.1-nano`
   - `~anthropic/claude-sonnet-latest`, `~anthropic/claude-haiku-latest`
   - `anthropic/claude-fable-5`, `anthropic/claude-sonnet-5`, `anthropic/claude-opus-5`, `anthropic/claude-opus-4.8`
   - `anthropic/claude-haiku-4.5`
   - `~google/gemini-pro-latest`, `~google/gemini-flash-latest`
   - `google/gemini-3.7-flash`, `google/gemini-3.6-flash`, `google/gemini-3.5-flash-lite`
-  - `google/gemini-2.5-pro`, `google/gemini-2.5-flash`
-  - `z-ai/glm-5.3`, `z-ai/glm-5.3-flash`, `z-ai/glm-5.2`, `z-ai/glm-4.7-flash`, `z-ai/glm-4.5-air`
+  - `z-ai/glm-5.4`, `z-ai/glm-5.3`, `z-ai/glm-5.3-flash`, `z-ai/glm-5.2`, `z-ai/glm-4.7-flash`, `z-ai/glm-4.5-air`
   - `~x-ai/grok-latest`, `x-ai/grok-4.6`, `x-ai/grok-4.5`
   - `deepseek/deepseek-v4-flash-0731`, `deepseek/deepseek-v4-flash`, `deepseek/deepseek-v4-pro-0813`, `deepseek/deepseek-v4-flash-vision-exp`
   - `qwen/qwen3.8-flash`
@@ -1204,6 +1201,29 @@ console.log(result.fetchedAt); // Date.now() のタイムスタンプ
 - 疎通確認は OpenRouter chat completions の最小 one-shot リクエスト（`stream: false`）を使います
 - `fetch` を利用しているため、ブラウザとNodeの両方で動作します
 
+##### OpenRouter の廃止モデル
+
+旧 ID は互換性のため定数として公開しています。SDK は保存済みの設定や明示指定の ID をそのまま送信するので、移行時は設定を変更してください。終了予定日とエンドポイントの有無は、2026年12月2日時点の [OpenRouter モデルカタログ](https://openrouter.ai/api/v1/models)に基づきます。
+
+| 旧 ID | OpenRouter の提供状況 | 移行先 |
+| --- | --- | --- |
+| `upstage/solar-mini4` | 2026-12-03 終了予定 | `upstage/solar-mini-4-5` |
+| `openai/gpt-5-mini` | 2026-12-11 終了予定 | `openai/gpt-6.1-terra` |
+| `openai/gpt-5-nano` | 2026-12-11 終了予定 | `openai/gpt-6-luna` |
+| `google/gemini-2.5-pro` | エンドポイントなし | `google/gemini-3.8-flash` |
+| `google/gemini-2.5-flash` | エンドポイントなし | `google/gemini-3.5-flash-lite` |
+
+同日時点で、`unbiased/pareto-26.9`、`unbiased/pareto-26.10`、`nex-agi/nex-n2.5-pro`、`nex-agi/nex-n2.6`、`inclusionai/ling-3.2-flash:free` にも OpenRouter のエンドポイントはありません。
+
+OpenRouter のカタログから消えた ID は `OPENROUTER_DEPRECATED_MODELS` として
+定数を残していますが、supported models からは外しています。対象は
+`openai/gpt-oss-20b:free`、`~openai/gpt-latest`、`anthropic/claude-opus-4`、
+`anthropic/claude-sonnet-4`、`google/gemini-2.5-flash-lite-preview-09-2025`、
+`kwaipilot/kat-coder-air-v2.5`、`kwaipilot/kat-coder-pro-v2.5`、
+`unbiased/pareto-26.10-preview`、`apodex/apodex-1.1-mini:free`、
+`inclusionai/ling-3.0-flash-vl:free`、`nex-agi/nex-n2.5-mini:free`、
+`nex-agi/nex-n2.5-pro:free` です。
+
 #### Z.ai（GLM）
 
 ```typescript
@@ -1219,9 +1239,10 @@ const zaiService = ChatServiceFactory.createChatService('zai', {
 
 注意:
 - Z.aiはOpenAI互換のChat Completionsを利用します。
-- テキスト対応モデル: `glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.7-FlashX`, `glm-4.7-Flash`, `glm-4.6`
+- テキスト対応モデル: `glm-5.4`, `glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.7-FlashX`, `glm-4.7-Flash`, `glm-4.6`
+- 一般の Model API では、Model API キーで `glm-5.4`（`MODEL_GLM_5_4`）を指定すると、画像入力、ストリーミング、ツール呼び出しが使えます。推論レベルは `low`、`high`、`max` の3段階です。Z.ai は `max` で過去の推論を保持します。SDK は `low` を選び、過去の推論をクリアします。過去の推論を引き継ぐには、`thinking.clear_thinking` を `false` に設定し、返された `assistant_message` を次のリクエストの履歴に加えてください。[GLM-5.4 ガイド](https://docs.z.ai/guides/llm/glm-5.4)・[移行ガイド](https://docs.z.ai/guides/overview/migrate-to-glm-new)
 - `glm-5.3-flashx`（`MODEL_GLM_5_3_FLASHX`）は公開Model API（`https://api.z.ai/api/paas/v4/chat/completions`）で画像入力・ストリーミング・ツールに対応する明示選択モデルです。Coding Planエンドポイントではなく、Model APIキーを使用してください。[Model guide](https://docs.z.ai/guides/vlm/glm-5.3-flash)。
-- ビジョン対応モデル: `glm-5.3-flashx`, `glm-5.3-flash`, `glm-5v-turbo`, `glm-4.6V`, `glm-4.6V-FlashX`, `glm-4.6V-Flash`
+- ビジョン対応モデル: `glm-5.4`, `glm-5.3-flashx`, `glm-5.3-flash`, `glm-5v-turbo`, `glm-4.6V`, `glm-4.6V-FlashX`, `glm-4.6V-Flash`
 - GLM-5.3系列（GLM-5.3、GLM-5.3 Flash、GLM-5.3 FlashX）はthinking常時有効で、`low`, `high`, `max`のみ対応します。packageは`low`を既定値とし、`thinking.type: 'disabled'`が指定されても有効状態を維持します。また、チャットの遅延とコストを抑えるため、過去ターンのthinkingはデフォルトでクリアします。
 - GLM-5.2では`reasoning_effort: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'`を公開します。package既定値は低遅延チャット向けの`none`で、thinkingを無効化します。
 - Z.ai側の実効tierは3段階です。`none`/`minimal`は`none`、`low`/`medium`/`high`は`high`、`xhigh`/`max`は`max`へpackage側で正規化して送信します。
@@ -1427,14 +1448,14 @@ thinking 中に上限へ達し、回答が得られない場合があります�
 ```typescript
 const plamoService = ChatServiceFactory.createChatService('plamo', {
   apiKey: process.env.PLAMO_API_KEY,
-  model: 'plamo-3.0-prime',
+  model: 'plamo-3.1-prime',
 });
 ```
 
 注意:
 - PLaMoは`https://api.platform.preferredai.jp/v1/chat/completions`のOpenAI互換Chat Completionsを利用します。
-- 対応モデル: `plamo-3.0-prime`（デフォルト）, `plamo-3.1-prime`
-- PLaMo 3.1 Prime（`plamo-3.1-prime`）は3.0 Primeと同じendpoint、コンテキスト長（262,144トークン）、`reasoning_effort`の値で利用できます。PLaMoのWeb検索オプション（`web_search_options`）と、Responses APIで提供される別モデルのDeep Researchはこのproviderには組み込んでいません。
+- 既定のモデルは `plamo-3.1-prime` です。`plamo-3.0-prime` も指定できます。PLaMo 公式 API は2027年1月31日に 3.0 Prime の提供を終了し、その後は旧 ID 宛てのリクエストを 3.1 Prime に切り替えます。SDK は公式・カスタムどちらのエンドポイントにも指定された ID をそのまま送信します。[PLaMo API リファレンス](https://docs.plamo.preferredai.jp/en/api)
+- 両モデルは同じエンドポイントを使い、コンテキスト長は262,144トークン、最大出力は20,480トークンです。PLaMoのWeb検索オプション（`web_search_options`）と、Responses APIで提供される別モデルのDeep Researchはこのproviderには組み込んでいません。
 - `plamo-2.2-prime`はソース互換用にexportを残しますが、PLaMO公式docsで2026-09-30の提供終了と`plamo-3.0-prime`への移行が案内されているため、対応一覧には表示しません。
 - reasoning対応モデルでは`reasoning_effort`に`none`または`medium`を指定できます。応答速度を優先し、省略時は`none`を明示送信します。`PlamoChatService`を直接生成する場合も同じです。推論を有効にする場合は`medium`を指定してください。
 - このproviderではvision対応はサポート対象として扱いません。
@@ -1855,19 +1876,19 @@ vision、JSON mode、reasoning 設定を使うべきかを provider 固有ロジ
 
 現在、以下のAIプロバイダーが組み込まれています：
 
-- **OpenAI**: GPT-6.2 Sol (`gpt-6.2-sol`)、GPT-6.2 Astra (`gpt-6.2-astra`、明示選択、推論low既定、ツールはResponses)、GPT-6.1 Terra (`gpt-6.1-terra`, 明示選択、ツールはResponses経由), GPT-6.1 Sol (`gpt-6.1-sol`, ツールはResponses経由)、GPT-6 Astra (`gpt-6-astra`)、GPT-6 Sol (`gpt-6-sol`)、GPT-6 Luna (`gpt-6-luna`, 既定でResponses API); GPT-5.6（Sol/Terra/Luna）、GPT-5.5、GPT-5.4 Pro、GPT-5.4、GPT-5.4 Miniのモデルをサポート
+- **OpenAI**: GPT-6.3 Astra (`gpt-6.3-astra`、明示選択)、GPT-6.2 Sol (`gpt-6.2-sol`)、GPT-6.2 Astra (`gpt-6.2-astra`、明示選択、推論low既定、ツールはResponses)、GPT-6.1 Terra (`gpt-6.1-terra`, 明示選択、ツールはResponses経由), GPT-6.1 Sol (`gpt-6.1-sol`, ツールはResponses経由)、GPT-6 Astra (`gpt-6-astra`)、GPT-6 Sol (`gpt-6-sol`)、GPT-6 Luna (`gpt-6-luna`, 既定でResponses API); GPT-5.6（Sol/Terra/Luna）、GPT-5.5、GPT-5.4 Pro、GPT-5.4、GPT-5.4 Miniのモデルをサポート
 - **OpenAI-Compatible**: OpenAI互換 endpoint 経由で任意のローカル/セルフホスト model ID を利用できます。vision 対応可否は endpoint ごとに差があるため、原則 `unknown` 扱いです
 - **Gemini**: Gemini 4 Neon（`gemini-4-neon`、有料・明示選択・初期値low）、 Gemini 4 Hydrogen（`gemini-4-hydrogen`、レート制限付き無料枠ありの明示選択肢）、Gemini 4 Carbon（`gemini-4-carbon`）とGemini 4 Argon（`gemini-4-argon`）に対応。Argon・Carbonは有料枠が必要です。Gemini 4はいずれも思考必須・初期値`low`です。Gemini 3.8 Flash、Gemini 3.6 Flash、Gemini 3.5 Flash-Lite、Gemini 3.1 Flash-Lite、Gemini 3.1 Pro Preview、Gemini 3 Flash Preview、Gemini 2.5 Flash Lite、Gemma 4 31B IT、Gemma 4 26B A4B IT などの推奨モデルをサポート。Gemini 3 はチャット用途向けに利用可能な最小の thinking を既定値にします。`minimal` 非対応の Gemini 3.8 Flash、Gemini 3.7 Flash、Gemini 3 Pro は `low`、その他の Gemini 3 Flash は `minimal` を使います。Gemini 3.7 Flash、Gemini 3.5 Flash、Gemini 3.1 Flash-Lite Preview、Gemini 3 Pro Preview、Gemini 2.5 Flash Lite Preview などの lifecycle 上 deprecated なモデルは明示指定用に export を残しています
 - **Claude**: Claude Haiku 5.5 (`claude-haiku-5-5`、明示選択)、Claude Opus 5.5 (`claude-opus-5-5`)、Claude Sonnet 5.5 (`claude-sonnet-5-5`)、Claude Fable 5.1 (`claude-fable-5-1`)、Claude Fable 5.2 (`claude-fable-5-2`、明示選択); Claude Fable 5, Claude Opus 5, Claude Sonnet 5, Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Opus 4.5, Claude Sonnet 4.6, Claude Haiku 4.5 をサポート。調整可能な`reasoning_effort`は対応モデルに限り`output_config.effort`として送信し、refusal metadataは終端completionとして保持します
-- **OpenRouter**: Gemini 4 Neon（`google/gemini-4-neon`、有料・明示選択）・Gemini 4 Hydrogen（`google/gemini-4-hydrogen`）・Muse Ember・Inkling 2 Small・Nex N2.6・Ling 3.2 Flash Free・Hy4 Flash・Qwen4 Max・GPT-6.2 Sol/Astra・Inkling 2 Miniを画像入力対応の明示選択肢として利用できます。追加の明示選択肢としてGPT Luna/Terra、DeepSeek/GLM Flashの各エイリアス、MiMo V2.6 Pro、Hy4、Command A+、Seed 2.1 Turbo、Nemotron 3.5 Super VL（有料）、Sakana Namazuに対応。Gemini 4 Carbon（`google/gemini-4-carbon`）とGemini 4 Argon（`google/gemini-4-argon`）（いずれも有料の明示選択肢、思考必須・初期値`low`）、Pareto 26.9 (`unbiased/pareto-26.9`), Mistral Large 4 (`mistralai/mistral-large-4-0`, 明示選択の公開プレビュー), Ling 3.1 Flash（テキスト専用・明示選択）、Solar Mini4、Solar Pro 4、MiMo V2.6 Flash、GPT-6.1 Sol, GPT-6 Sol/Luna/Astra/Pro, Claude Sonnet 5.5/Opus 5.5, Grok 4.7, Claude Fable 5.1/5.2, DeepSeek V4.1 Flash, Gemini 3.8 Flash, Qwen3.8 Max, Muse Spark 1.3; OpenAI/Claude/Gemini/Z.ai/xAI/Kimi/DeepSeek/Qwenのキュレーション済み一覧をサポート。GLM-5.3/FlashX、Qwen3.8 Flash、DeepSeek V4 Flash Vision Exp、Claude Sonnet 5/Opus 4.8、Kimi K2.6も含みます。 明示選択として`nvidia/nemotron-3.5-lightning`（テキスト専用）、`qwen/qwen3.8-27b`と`qwen/qwen3.8-omni-flash`（画像入力対応）も利用できます。デフォルトは`google/gemma-4-31b-it:free`で、`nvidia/nemotron-3.5-super-vl:free`も無料モデルとして掲載しています。 追加モデル: `anthropic/claude-haiku-5.5`, `deepseek/deepseek-v4.1-flash-1017`, `moonshotai/kimi-k3.1-pro`, `minimax/minimax-m3.1-flash`, `unbiased/pareto-26.10`, `inclusionai/ling-3.0-flash-vl`, `nex-agi/nex-n2.5-pro`. `openai/gpt-6.1-terra`も明示選択で利用できます。
-- **Z.ai**: GLM-5.3/GLM-5.2/GLM-5.1/GLM-5/GLM-5-TurboとGLM-4.7/4.6のテキストモデル、GLM-5.3-FlashX/GLM-5.3-Flash/GLM-5V-Turbo/GLM-4.6V系のビジョンモデルをサポート。GLM-5.3はthinking必須で`low`、GLM-5.2は`none`を既定値にします
+- **OpenRouter**: Qwen4 35B A3B、MiniMax M4（暫定プロバイダー）は画像入力対応の明示選択肢です。GLM-5.4（`z-ai/glm-5.4`）・Gemini 4 Neon（`google/gemini-4-neon`、有料・明示選択）・Gemini 4 Hydrogen（`google/gemini-4-hydrogen`）・Step 5・Muse Ember・Muse Ember 1.1 Free・Inkling 2 Small・Hy4 Flash・Qwen4 Max・GPT-6.2 Sol/Astra・Inkling 2 Miniを画像入力対応の明示選択肢として利用できます。追加の明示選択肢としてGPT Luna/Terra、DeepSeek/GLM Flashの各エイリアス、MiMo V2.6 Pro、Hy4、Command A+、Seed 2.1 Turbo、Nemotron 3.5 Super VL（有料）、Sakana Namazuに対応。Gemini 4 Carbon（`google/gemini-4-carbon`）とGemini 4 Argon（`google/gemini-4-argon`）（いずれも有料の明示選択肢、思考必須・初期値`low`）、Mistral Large 4 (`mistralai/mistral-large-4-0`, 明示選択の公開プレビュー), Ling 3.1 Flash（テキスト専用・明示選択）、Solar Mini 4.5、Solar Pro 4、MiMo V2.6 Flash、MiMo V2.6 Flash MOPD、GPT-6.1 Sol, GPT-6 Sol/Luna/Astra/Pro, Claude Sonnet 5.5/Opus 5.5, Grok 4.7, Claude Fable 5.1/5.2, DeepSeek V4.1 Flash, Gemini 3.8 Flash, Qwen3.8 Max, Muse Spark 1.3; OpenAI/Claude/Gemini/Z.ai/xAI/Kimi/DeepSeek/Qwenのキュレーション済み一覧をサポート。GLM-5.3/FlashX、Qwen3.8 Flash、DeepSeek V4 Flash Vision Exp、Claude Sonnet 5/Opus 4.8、Kimi K2.6も含みます。 明示選択として`nvidia/nemotron-3.5-lightning`（テキスト専用）、`qwen/qwen3.8-27b`と`qwen/qwen3.8-omni-flash`（画像入力対応）も利用できます。デフォルトは`google/gemma-4-31b-it:free`で、`nvidia/nemotron-3.5-super-vl:free`と`meta/muse-ember-1.1:free`も無料モデルとして掲載しています。 追加モデル: `anthropic/claude-haiku-5.5`, `deepseek/deepseek-v4.1-flash-1017`, `moonshotai/kimi-k3.1-pro`, `minimax/minimax-m3.1-flash`, `inclusionai/ling-3.0-flash-vl`. `openai/gpt-6.1-terra`も明示選択で利用できます。
+- **Z.ai**: GLM-5.3/GLM-5.2/GLM-5.1/GLM-5/GLM-5-TurboとGLM-4.7/4.6のテキストモデル、GLM-5.4/GLM-5.3-FlashX/GLM-5.3-Flash/GLM-5V-Turbo/GLM-4.6V系のビジョンモデルをサポート。GLM-5.3はthinking必須で`low`、GLM-5.2は`none`を既定値にします
 - **xAI**: Grok 4.7、Grok 4.6、Grok 4.5、Grok 4.3、Grok 4.20 Reasoning/Non-Reasoningをvision対応でサポート。Grok 4.7/4.6/4.5のpackage既定は低遅延向けの`reasoning_effort: 'low'`、Grok 4.3は`none`です
 - **Kimi**: Kimi K3.1 Pro（`kimi-k3.1-pro`、デフォルト）とHighspeed（`kimi-k3.1-pro-highspeed`）は画像・ツール・ストリーミングに対応し、推論設定はK3と共通です。Kimi K3（`kimi-k3`、`low` / `high` / `max` reasoning、パッケージのデフォルトは `low`）もサポートし、いずれもビジョン対応です。K2系列（`kimi-k2.6`、`kimi-k2.7-code`、`kimi-k2.7-code-highspeed`）は2026年12月の提供終了に先立ち非推奨にしています
 - **DeepSeek**: 更新に追従する`deepseek-flash` IDでDeepSeek V4.1 Flash 1017を利用できます。テキスト専用のV4 Pro（`deepseek-v4-pro`）にもOpenAI互換Chat Completions経由で対応し、旧Flash IDは互換用に維持しています。低遅延チャット向けにthinkingはデフォルト無効です。
 - **Mistral**: Ministral 3系（`ministral-3b-2512`, `ministral-8b-2512`, `ministral-14b-2512`）と現行generalist modelをサポートし、streamingとvisionにも対応。adjustable `reasoning_effort`は対応モデルにだけ送信します。GLM-5.3 (`zai-glm-5-3`) はテキスト専用の明示選択モデルです。GLM-5.3 Flash（`zai-glm-5-3-flash`）は画像入力にも対応し、推論レベルは`low`（初期値）・`high`・`max`です。Mistral Large 4（`mistral-large-4-0`）は一般提供（GA）の明示選択モデルで、非推奨の`mistral-large-2512`は対応一覧に表示しません。
 - **Sakana AI**: Fugu、Fugu Ultra、日本語特化・ビジョン対応のSakana Namazu（`sakana-namazu`）をOpenAI互換Chat Completions経由でサポート。Namazuのthinkingはデフォルト無効です
 - **Sarashina**: ベータのバックエンド専用 API。テキスト、streaming、tools、暗号化 reasoning の再送に対応します。既定モデルは Nano で、Mini と Mini Thinking は明示選択です。認証、データ利用規約、出力上限は Sarashina の節を参照してください。
-- **PLaMo**: PLaMo 3.0 Prime（`plamo-3.0-prime`, デフォルト）とPLaMo 3.1 Prime（`plamo-3.1-prime`）をOpenAI互換Chat Completions経由でサポートし、廃止予定の2.2定数は互換用にexportを残します
+- **PLaMo**: OpenAI 互換の Chat Completions で PLaMo 3.1 Prime（`plamo-3.1-prime`、既定）と PLaMo 3.0 Prime（`plamo-3.0-prime`）を利用できます。提供終了済みの 2.2 の定数は互換性のため引き続き公開しています。
 - **Gemini Nano**: Chromeブラウザ内蔵AI（LanguageModel API）。デバイス上で動作し、APIキー不要。Webページでは対応するデスクトップ端末上のChrome 148以降が必要で、Chromeフラグの設定は不要。`promptStreaming()` が利用できる場合はストリーミングし、ビジョン非対応
 
 ## ライセンス

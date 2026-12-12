@@ -1,5 +1,54 @@
 # @aituber-onair/chat
 
+## 0.77.0
+
+### Added
+
+- Add GPT-6.3 Astra as an opt-in direct OpenAI Chat model for text, images,
+  streaming, and function tools. Responses and `low` reasoning are the model
+  defaults; the provider default model is unchanged.
+- Add Muse Ember 1.1 Free as an optional OpenRouter model for text, images,
+  streaming, and tools. It defaults to mandatory reasoning at `minimal`; the
+  OpenRouter model default is unchanged.
+
+## 0.76.0
+
+### Added
+
+- Add Qwen4 35B A3B and MiniMax M4 as opt-in OpenRouter Chat models for text,
+  images, streaming, and tools. Qwen defaults to reasoning `none`, M4 to
+  `low`; existing defaults are unchanged.
+- Preserve M4 reasoning details in memory for continuation through the originating
+  service instance. Its
+  current provisional provider requires an explicit OpenRouter privacy opt-in.
+
+## 0.75.0
+
+### Minor Changes
+
+- Add `glm-5.4` to Z.ai for text and image input, streaming, and tool calls on the general Model API. The SDK defaults to `low` reasoning and clears prior thinking. [Z.ai model guide](https://docs.z.ai/guides/llm/glm-5.4).
+- Add `z-ai/glm-5.4` as a paid OpenRouter option for text and image input, streaming, and tool calls. Its mandatory reasoning defaults to `low` in the SDK. [OpenRouter model details](https://openrouter.ai/z-ai/glm-5.4).
+
+## 0.74.0
+
+### Minor Changes
+
+- Add Solar Mini 4.5 (`upstage/solar-mini-4-5`) as an explicit OpenRouter text model with streaming and tools. Its reasoning effort defaults to `none`.
+- Add Step 5 (`stepfun/step-5`) as an explicit OpenRouter model for text and image input, streaming, and tools. The SDK defaults its mandatory reasoning effort to `low`. [OpenRouter model details](https://openrouter.ai/stepfun/step-5).
+- Add MiMo V2.6 Flash MOPD (`xiaomi/mimo-v2.6-flash-mopd`) as a paid OpenRouter option alongside MiMo V2.6 Flash. It supports text and image input, streaming, and tools. [OpenRouter model details](https://openrouter.ai/xiaomi/mimo-v2.6-flash-mopd).
+
+### Behavior Changes
+
+Applications that rely on the PLaMo default or list OpenRouter models from
+`getSupportedModels()` may see different results after upgrading.
+
+- Change the PLaMo default to `plamo-3.1-prime` in the SDK and React sample. Explicit `plamo-3.0-prime` requests keep their original model ID. The PLaMo API will discontinue 3.0 Prime on January 31, 2027. [PLaMo API reference](https://docs.plamo.preferredai.jp/en/api).
+- Retire ten OpenRouter IDs from the supported list and React model picker. OpenRouter lists Solar Mini 4 as expiring on December 3, 2026 and GPT-5 Mini and Nano on December 11, 2026. On December 2, 2026 it listed no endpoints for Gemini 2.5 Pro and Flash, Pareto 26.9 and 26.10, Nex N2.6 and N2.5 Pro, or Ling 3.2 Flash Free. The SDK still exports their constants and sends explicitly configured IDs unchanged. See the [migration table](./README.md#retired-openrouter-models).
+
+### Patch Changes
+
+- Update the documented replacements for deprecated GPT-5 models to match [OpenAI's deprecation schedule](https://developers.openai.com/api/docs/deprecations).
+
 ## 0.73.1
 
 ### Patch Changes

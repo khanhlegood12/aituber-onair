@@ -59,7 +59,7 @@ pnpm install @aituber-onair/voice
 ## 主な機能
 
 - **複数のTTSエンジン対応**  
-  VOICEVOX、VoicePeak、OpenAI TTS、OpenRouter TTS（明示選択）、xAI TTS、Unreal Speech、ElevenLabs、Fish Audio、Cartesia、Deepgram Flux、Inworld、Gradium、Gemini TTS、MiniMax、AivisSpeech、Aivis Cloud、Web Speech APIなどに対応
+  VOICEVOX、VoicePeak、OpenAI TTS、OpenRouter TTS（明示選択）、xAI TTS、Unreal Speech、ElevenLabs、Fish Audio、Cartesia、Deepgram Flux、Inworld、Gradium、Aniwaffle、Gemini TTS、MiniMax、AivisSpeech、Aivis Cloud、Web Speech APIなどに対応
 - **統一インターフェース**  
   すべての対応TTSエンジンに単一のAPI
 - **感情表現対応の合成**  
@@ -202,6 +202,18 @@ const voiceService = new VoiceService({
 の ID を `speaker` に指定します。単発合成の MP3（`audio/mpeg`）に対応し、
 参照音声・速度・指示文・ストリーミングは提供しません。
 
+Voxtral TTS 3 を使うには、`openRouterModel` に `mistralai/voxtral-mini-tts-3-0` を指定します。
+`speaker` には日本語の男性話者 Haruto の ID（`voice_3133`）や、一覧にある `en_paul_neutral` などを指定できます。
+Mistral に保存した音声を使う場合は、Mistral API が返した ID を指定してください。
+音声は MP3 で取得します。速度パラメーターは送信しません。[OpenRouter のモデル仕様](https://openrouter.ai/api/v1/audio/speech/models/mistralai/voxtral-mini-tts-3-0)・[Mistral の話者一覧](https://docs.mistral.ai/studio/audio/text-to-speech/voices)
+
+[AssemblyAI TTS 1.1](https://openrouter.ai/assemblyai/assemblyai-tts-1-1/)
+（`assemblyai/assemblyai-tts-1-1`）は、明示選択で単発の MP3 合成に使えます。
+OpenRouter のモデル別カタログにある `aai-antonioluis` などの `aai-...` 音声 ID を指定します。
+25 言語に対応し、どの音声でも対応言語であれば話せます（クロスリンガル合成）。
+言語の上書きや単語タイムスタンプには対応しません。
+AssemblyAI の API キーは不要です。
+
 互換性のために残しているプレビューモデルも明示選択が必要です。この専用
 エンジンは `microsoft/mai-voice-2.1` と
 `microsoft/mai-voice-2.1-flash` を OpenRouter の
@@ -315,7 +327,7 @@ ElevenLabs Text to Speech API を SDK なしの直接 `fetch` で利用する
 ```typescript
 const voiceService = new VoiceService({
   engineType: 'elevenLabs',
-  speaker: 'JBFqnCBsd6RMkjVDRZzb',
+  speaker: '6WwXjDDEMyNmFG95zycZ',
   apiKey: 'your-elevenlabs-api-key',
   elevenLabsModel: 'eleven_flash_v2_5',
   elevenLabsOutputFormat: 'mp3_44100_128',
@@ -324,6 +336,8 @@ const voiceService = new VoiceService({
   elevenLabsUseSpeakerBoost: true,
 });
 ```
+
+ElevenLabs の「Default voices」はすべて2026年12月31日に提供を終了します。この例では、George の移行先として案内されている Eldrin - Crisp British Baritone を使っています。声質や話し方は George と異なる場合があります。[ElevenLabs 公式の音声移行表](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)
 
 既定の `https://api.elevenlabs.io/v1/text-to-speech` 以外を使う場合は
 `elevenLabsApiUrl` で上書きできます。`speaker` は ElevenLabs の
@@ -370,6 +384,13 @@ model/voice を取得できます。この統合では `s2-pro` を安定版の�
 `s2.1-pro-free` は明示選択のみ可能です。SLA 付きの本番 tier としては扱わないで
 ください。
 
+[Fish Audio S3 Pro](https://fish.audio/blog/fish-audio-s3-pro/) は
+`fishAudioModel: 's3-pro'` で選択できます。既存の単一話者向け HTTP 経由で
+日本語に対応し、Fish Audio の参照 ID と API キーを使用します。
+`s3-pro` は有料版です。Fish Audio が別途提供する無料版の `s3-pro-free`
+（2026-12-31 まで）は、この統合では選択肢に含めていません。
+既定値は `s2-pro` のままです。
+
 演出を重視する公開済みモデルも明示的に選択します。
 [2026年10月13日公開の Drama 3](https://fish.audio/blog/fish-audio-drama-3/) は
 `fishAudioModel: 'drama-3'` で指定できます。
@@ -395,10 +416,11 @@ Drama 3 Preview は `fishAudioModel: 'drama-3-preview'` で指定できます。
 その上限内でページングします。
 
 `s2.1-pro-free` の無料提供は **2026-11-30** までです。非推奨の `s1` は
-**2026-12-31** に提供を終了し、その後のリクエストは `s2.1-pro` に転送されます。
+**2026-12-31** に提供を終了します。以降、`s1` を指定したリクエストは
+Fish Audio 側で `s3-pro` により処理されます。
 移行時は `(parenthesis)` 形式の感情タグを `[bracket]` 形式に変更してください。
-このエンジンはタグを自動変換しません。
-[Fish Audio の変更履歴](https://docs.fish.audio/developer-guide/getting-started/changelog)を参照してください。
+このエンジンはタグを自動変換しません。出力音量も変わる場合があります。
+詳しくは [Fish Audio の移行ガイド](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1)を参照してください。
 
 ### Cartesia
 
@@ -541,6 +563,43 @@ fallback として表示し、API キーがある場合は `getVoiceEngineVoiceL
 直接 CORS アクセスを許可していない場合は失敗するため、production の
 browser UI で動的な Gradium voice 選択を行う場合は backend proxy を
 使用してください。
+
+### Aniwaffle
+[Aniwaffle](https://aniwaffle.com) の TTS（Waffle モデル）を、one-shot REST
+エンドポイント `POST https://aniwaffle.com/v1/tts` に直接 `fetch` して利用します。
+48 kHz・16-bit の PCM を取得して WAV に包むため、ブラウザでも Node.js でも
+追加のデコーダーなしで再生できます。
+
+```typescript
+const voiceService = new VoiceService({
+  engineType: 'aniwaffle',
+  speaker: 'builtin_voice_051',
+  apiKey: process.env.ANIWAFFLE_API_KEY,
+  // 任意: 既定の Waffle Mono の代わりに Waffle Stereo を使う
+  aniwaffleModel: 'waffle:0.1-stereo-preview',
+});
+```
+
+- `speaker` は `voice_id` として送信されます。`builtin_voice_051` などの
+  内蔵ボイスはすべてのワークスペースで使えます。
+  `getVoiceEngineVoiceList('aniwaffle', { apiKey })` は内蔵ボイスと、
+  ワークスペースでクローンしたボイスを返します。
+- `aniwaffleModel` を省略すると Waffle Mono（`waffle:0.1-preview`）です。
+  `waffle:0.1-flash-preview` は話し始めがより速いモデルです。
+  `waffle:0.1-stereo-preview`
+  は 2 チャンネルの音声を返し、`<left:near>` などの位置タグに対応します。
+  [モデル](https://aniwaffle.com/docs/models)と
+  [ステレオ](https://aniwaffle.com/docs/stereo)を参照してください。
+- 感情: `happy`、`sad`、`angry`、`surprised` は対応する Waffle タグで文を
+  囲みます。たとえば `[happy] こんにちは！` は `<happy>こんにちは！</happy>`
+  として送信されます。`talk` と `neutral` はそのまま送信します。
+  `<whispering>` や `<left:near>` などの Waffle タグをすでに含む文は変更しません。
+  [感情・サウンドタグ](https://aniwaffle.com/docs/emotion-tags)を参照してください。
+- `[laughing]` などの角括弧のサウンドタグは、エンジンに届く前にパッケージの
+  感情パーサーが取り除くため、読み上げには反映されません。
+- API はクロスオリジンのリクエストを受け付けるため、エンジンとボイス一覧は
+  ユーザー自身の API キーでブラウザから直接利用できます。
+- 既定のエンドポイントを変える場合は `aniwaffleApiUrl` を指定します。
 
 ### OpenAI互換 TTS
 Kokoro FastAPI などの OpenAI 互換エンドポイントを利用するための TTS プロバイダーです。
@@ -697,9 +756,9 @@ model UUID を使う形を維持しています。
 3.8 の2モデルは Interactions API で音声を生成し、WAV を返します。
 既定値は `gemini-3.8-flash-tts` です。従来の `gemini-3.1-flash-tts-preview`、
 `gemini-2.5-flash-preview-tts`、`gemini-2.5-pro-preview-tts` は非推奨です。
-互換性のため `generateContent` 経由で選択できますが、最短で **2026-11-17** に
-提供を終了する予定です。3.8 のどちらかに移行してください。
-[公式の提供終了予定](https://ai.google.dev/gemini-api/docs/deprecations)を参照してください。
+これらのモデルは互換性のため `generateContent` 経由で選択できます。
+提供終了は最も早くて **2026-12-18** です。Google は移行先として
+3.8 のいずれかのモデルを推奨しています。[公式の提供終了予定](https://aistudio.google.com/docs/deprecations)
 
 ```typescript
 const voiceService = new VoiceService({
@@ -918,8 +977,8 @@ const voiceService = new VoiceService({
 
 - **OpenRouter TTS（明示選択）**
   - 必須モデル: `openRouterModel`（既定値なし）
-  - 音声: `speaker`（MAI はモデルの末尾を含む完全な ID、ElevenLabs は一覧の音声 ID）
-  - 生成先: `openRouterApiUrl`（MAI の PCM は 24 kHz モノラル WAV に変換、ElevenLabs の MP3 は直接返す）
+  - 音声: `speaker` に選択したモデルの音声 ID を指定
+  - 生成先: `openRouterApiUrl`。MAI の 24 kHz モノラル PCM は WAV に変換し、ElevenLabs、Qwen3 TTS、Voxtral TTS 3 の MP3 はそのまま返します。
   - 一覧取得オプション: `openRouterModel`、任意の `openRouterModelsApiUrl`
 
 - **xAI TTS**
@@ -963,6 +1022,11 @@ const voiceService = new VoiceService({
   - 識別子・出力: `speaker`, `gradiumModel`, `gradiumOutputFormat`
   - 音声調整: `gradiumTemperature`, `gradiumPaddingBonus`, `gradiumRewriteRules`
   - 互換用の非推奨オプション: `gradiumVoiceSimilarity`（`cfg_coef`）。現在の TTS モデルでは無視されます
+
+- **Aniwaffle**
+  - エンドポイント: `aniwaffleApiUrl`
+  - 識別子・モデル: `speaker`, `aniwaffleModel`
+  - 出力: 48 kHz の WAV（モノラル・ステレオはモデルで決まります）
 
 - **VOICEVOX**
   - エンドポイント: `voicevoxApiUrl`
@@ -1074,6 +1138,12 @@ try {
 - flagship voice プリセットの読みやすい音声名を Speaker セレクターに表示
 - provider が直接 CORS アクセスをブロックする場合、browser app での動的な voice list 取得には backend proxy が必要
 
+### Aniwaffle の機能
+- Bearer API キー認証のクラウド TTS エンドポイント
+- `happy`、`sad`、`angry`、`surprised` を Waffle の感情タグに変換
+- `aniwaffleModel` で Waffle Mono と Waffle Stereo を切り替え
+- ボイス一覧は内蔵ボイスとワークスペースのボイスを含み、ブラウザから取得可能
+
 ### MiniMaxの機能
 - 自動検出付き24言語サポート
 - HD品質のオーディオ出力
@@ -1180,7 +1250,7 @@ const voices = await getVoiceEngineVoiceList('elevenLabs', {
 `getVoiceEngineVoiceList()` は、一覧 API を持つ engine について
 正規化済みの `{ id, label }` を返します。対象は VOICEVOX、AivisSpeech、
 Aivis Cloud、xAI、ElevenLabs、Fish Audio、Cartesia、Deepgram Flux、Inworld、Gradium、
-Web Speech API です。
+Aniwaffle、Web Speech API です。
 VOICEVOX 互換サーバーには local `apiUrl`、API key が必要な cloud engine には
 `apiKey`、Fish Audio、Cartesia、Inworld の絞り込みには `language` を渡します。
 

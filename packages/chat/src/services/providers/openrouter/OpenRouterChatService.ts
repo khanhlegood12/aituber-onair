@@ -9,6 +9,7 @@ import {
   MODEL_UNBIASED_PARETO_26_10_PREVIEW,
   MODEL_ANTHROPIC_CLAUDE_FABLE_5_1,
   MODEL_ANTHROPIC_CLAUDE_FABLE_5_2,
+  MODEL_STEPFUN_STEP_5,
   ENDPOINT_OPENROUTER_API,
   OPENROUTER_MODELS_WITHOUT_REASONING_BUDGET,
   MODEL_GPT_OSS_20B_FREE,
@@ -22,6 +23,7 @@ import {
   MODEL_QWEN_QWEN_3_8_MAX_0902,
   MODEL_META_MUSE_SPARK_1_3,
   MODEL_META_MUSE_EMBER,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
   MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   MODEL_THINKINGMACHINES_INKLING_2_MINI,
   MODEL_UPSTAGE_SOLAR_PRO4,
@@ -33,6 +35,7 @@ import {
   MODEL_GOOGLE_GEMINI_4_CARBON,
   MODEL_GOOGLE_GEMINI_4_HYDROGEN,
   MODEL_GOOGLE_GEMINI_4_NEON,
+  MODEL_MINIMAX_M4,
   MODEL_OPENROUTER_SAKANA_NAMAZU,
   MODEL_GOOGLE_GEMINI_3_5_FLASH_LITE,
   getDefaultOpenRouterReasoningEffort,
@@ -53,6 +56,19 @@ import {
   parseOpenAICompatibleToolStream,
   processChatWithOptionalTools,
 } from '../../../utils/index.js';
+
+// Kept off the wire unless replayed on the originating service, model, and endpoint.
+const M4_REASONING_HISTORY = Symbol('minimax-m4-reasoning-history');
+type M4ReasoningHistory = {
+  [M4_REASONING_HISTORY]?: {
+    owner: symbol;
+    endpoint: string;
+    details: unknown[];
+  };
+};
+
+const preservesReasoningHistory = (model: string): boolean =>
+  model === MODEL_GOOGLE_GEMINI_4_NEON || model === MODEL_MINIMAX_M4;
 
 const isOpenRouterAutoModel = (model: string): boolean =>
   [MODEL_OPENROUTER_AUTO, MODEL_OPENROUTER_AUTO_BETA].includes(model.trim());
@@ -90,6 +106,7 @@ export class OpenRouterChatService implements ChatService {
   /** Provider name */
   readonly provider: string = 'openrouter';
 
+  private readonly m4HistoryOwner = Symbol();
   private apiKey: string;
   private model: string;
   private visionModel: string;
@@ -216,7 +233,7 @@ export class OpenRouterChatService implements ChatService {
       hasTools: this.tools.length > 0,
       runWithoutTools: async () => {
         const res = await this.callOpenRouter(messages, this.model, true);
-        return this.model === MODEL_GOOGLE_GEMINI_4_NEON
+        return preservesReasoningHistory(this.model)
           ? this.parseStream(res, onPartialResponse, this.model)
           : this.handleStream(res, onPartialResponse, this.model);
       },
@@ -261,7 +278,7 @@ export class OpenRouterChatService implements ChatService {
             this.visionModel,
             true,
           );
-          return this.visionModel === MODEL_GOOGLE_GEMINI_4_NEON
+          return preservesReasoningHistory(this.visionModel)
             ? this.parseStream(res, onPartialResponse, this.visionModel)
             : this.handleStream(res, onPartialResponse, this.visionModel);
         },
@@ -273,7 +290,9 @@ export class OpenRouterChatService implements ChatService {
           'ChatProcessor must use visionChatOnce() loop when tools are enabled.',
       });
     } catch (error) {
-      console.error('Error in processVisionChat:', error);
+      if (this.visionModel !== MODEL_MINIMAX_M4) {
+        console.error('Error in processVisionChat:', error);
+      }
       throw error;
     }
   }
@@ -387,6 +406,17 @@ export class OpenRouterChatService implements ChatService {
         ) {
           return { ...message, reasoning_details: history.details };
         }
+        if (model === MODEL_MINIMAX_M4 && message.role === 'assistant') {
+          const m4History = (message as M4ReasoningHistory)[
+            M4_REASONING_HISTORY
+          ];
+          if (
+            m4History?.owner === this.m4HistoryOwner &&
+            m4History.endpoint === this.endpoint
+          ) {
+            return { ...message, reasoning_details: m4History.details };
+          }
+        }
         return message;
       }),
       stream,
@@ -459,6 +489,7 @@ export class OpenRouterChatService implements ChatService {
             model !== MODEL_QWEN_QWEN_3_8_MAX_0902 &&
             model !== MODEL_META_MUSE_SPARK_1_3 &&
             model !== MODEL_META_MUSE_EMBER &&
+            model !== MODEL_META_MUSE_EMBER_1_1_FREE &&
             model !== MODEL_THINKINGMACHINES_INKLING_2_SMALL &&
             model !== MODEL_THINKINGMACHINES_INKLING_2_MINI &&
             model !== MODEL_UPSTAGE_SOLAR_PRO4 &&
@@ -474,9 +505,9 @@ export class OpenRouterChatService implements ChatService {
           body.reasoning.effort = defaultReasoningEffort;
         }
 
-        // Neon needs reasoning_details for history; they never become visible text.
+        // These routes preserve reasoning details without displaying them.
         if (
-          model !== MODEL_GOOGLE_GEMINI_4_NEON &&
+          !preservesReasoningHistory(model) &&
           (reasoningEffort === 'none' || this.includeReasoning !== true)
         ) {
           body.reasoning.exclude = true;
@@ -496,7 +527,8 @@ export class OpenRouterChatService implements ChatService {
       body.tools = buildOpenAICompatibleTools(this.tools, 'chat-completions');
       if (
         model !== MODEL_ANTHROPIC_CLAUDE_FABLE_5_1 &&
-        model !== MODEL_ANTHROPIC_CLAUDE_FABLE_5_2
+        model !== MODEL_ANTHROPIC_CLAUDE_FABLE_5_2 &&
+        model !== MODEL_STEPFUN_STEP_5
       ) {
         body.tool_choice = 'auto';
       }
@@ -531,18 +563,18 @@ export class OpenRouterChatService implements ChatService {
     onPartial: (t: string) => void,
     model: string,
   ): Promise<ToolChatCompletion> {
-    const preserveNeonHistory = model === MODEL_GOOGLE_GEMINI_4_NEON;
+    const preserveHistory = preservesReasoningHistory(model);
     const completion = await parseOpenAICompatibleToolStream(res, onPartial, {
-      preserveAssistantMessage: preserveNeonHistory,
-      preserveReasoningDetails: preserveNeonHistory,
+      preserveAssistantMessage: preserveHistory,
+      preserveReasoningDetails: preserveHistory,
       onJsonError: (payload) => {
-        if (!preserveNeonHistory)
+        if (!preserveHistory)
           console.debug('Failed to parse SSE data:', payload);
       },
       throwOnApiError: true,
     });
     ensureAutoRouterOutput(model, hasUsableCompletionOutput(completion));
-    return this.attachNeonHistory(completion, model);
+    return this.attachReasoningHistory(completion, model);
   }
 
   /**
@@ -550,19 +582,19 @@ export class OpenRouterChatService implements ChatService {
    */
   private parseOneShot(data: any, model: string): ToolChatCompletion {
     const completion = parseOpenAICompatibleOneShot(data, {
-      preserveAssistantMessage: model === MODEL_GOOGLE_GEMINI_4_NEON,
+      preserveAssistantMessage: preservesReasoningHistory(model),
       throwOnApiError: true,
     });
     ensureAutoRouterOutput(model, hasUsableCompletionOutput(completion));
-    return this.attachNeonHistory(completion, model);
+    return this.attachReasoningHistory(completion, model);
   }
 
-  private attachNeonHistory(
+  private attachReasoningHistory(
     completion: ToolChatCompletion,
     model: string,
   ): ToolChatCompletion {
     const message = completion.assistant_message;
-    if (model !== MODEL_GOOGLE_GEMINI_4_NEON || !message) return completion;
+    if (!preservesReasoningHistory(model) || !message) return completion;
 
     const details = message.reasoning_details;
     const toolCalls = message.tool_calls?.map(({ id, type, function: fn }) => ({
@@ -577,13 +609,21 @@ export class OpenRouterChatService implements ChatService {
         content: message.content,
         ...(toolCalls?.length ? { tool_calls: toolCalls } : {}),
         ...(Array.isArray(details) && details.length
-          ? {
-              [NEON_HISTORY]: {
-                route: 'openrouter',
-                endpoint: this.endpoint,
-                details,
-              },
-            }
+          ? model === MODEL_MINIMAX_M4
+            ? {
+                [M4_REASONING_HISTORY]: {
+                  owner: this.m4HistoryOwner,
+                  endpoint: this.endpoint,
+                  details,
+                },
+              }
+            : {
+                [NEON_HISTORY]: {
+                  route: 'openrouter',
+                  endpoint: this.endpoint,
+                  details,
+                },
+              }
           : {}),
       },
     };

@@ -51,6 +51,7 @@ import {
   getOpenRouterSupportedReasoningEfforts,
   getXaiSupportedReasoningEfforts,
   getZaiSupportedReasoningEfforts,
+  isZaiAlwaysThinkingModel,
   getVoiceEngineVoiceList,
   isClaudeReasoningEffortModel,
   isDeepSeekReasoningEffortModel,
@@ -59,6 +60,7 @@ import {
   isKimiReasoningEffortModel,
   isResponsesOnlyGPT5Model,
   MODEL_GPT_6_1_SOL,
+  MODEL_GPT_6_3_ASTRA,
   isGPT62Model,
   normalizeGPT62ReasoningEffort,
   MODEL_GPT_6_ASTRA,
@@ -97,6 +99,8 @@ import {
   type AivisSpeechQueryParameterOverrides,
 } from '@aituber-onair/core';
 import { installOpenRouterRuntimeGuard } from './lib/openRouterRuntime';
+import { AniwaffleSettings } from './components/AniwaffleSettings';
+import { loadAniwaffleSettings, saveAniwaffleSettings } from './lib/aniwaffle';
 import { LocalLlmSetup } from './components/LocalLlmSetup';
 import { LocalTtsSetup } from './components/LocalTtsSetup';
 
@@ -316,6 +320,7 @@ const FISH_AUDIO_MODELS: FishAudioModel[] = [
   's1',
   'drama-3-preview',
   'drama-3',
+  's3-pro',
 ];
 const FISH_AUDIO_FORMATS: FishAudioFormat[] = ['mp3', 'wav', 'pcm', 'opus'];
 const FISH_AUDIO_LATENCIES: FishAudioLatency[] = ['normal', 'balanced', 'low'];
@@ -735,6 +740,8 @@ const App: React.FC = () => {
   // Voice settings state
   const [selectedVoiceEngine, setSelectedVoiceEngine] =
     useState<VoiceEngineType>(DEFAULT_VOICE_ENGINE);
+  const showVoiceEngineDetails =
+    selectedVoiceEngine !== 'none' && selectedVoiceEngine !== 'aniwaffle';
   const [voiceApiKeys, setVoiceApiKeys] = useState<Record<string, string>>({});
   const [minimaxGroupId, setMinimaxGroupId] = useState<string>('');
   const [minimaxModel, setMinimaxModel] =
@@ -836,6 +843,9 @@ const App: React.FC = () => {
   const deepgram = useDeepgramVoices(
     selectedVoiceEngine === 'deepgram',
     '/api/deepgram/v2/models',
+  );
+  const [aniwaffleSettings, setAniwaffleSettings] = useState(
+    loadAniwaffleSettings,
   );
   const [gradiumModel, setGradiumModel] = useState<GradiumModel>('default');
   const [gradiumOutputFormat, setGradiumOutputFormat] =
@@ -1844,7 +1854,9 @@ const App: React.FC = () => {
   useEffect(() => {
     if (
       chatProvider === 'openai' &&
-      (model === MODEL_GPT_6_1_SOL || isGPT62Model(model))
+      (model === MODEL_GPT_6_1_SOL ||
+        model === MODEL_GPT_6_3_ASTRA ||
+        isGPT62Model(model))
     ) {
       setGpt5EndpointPreference('responses');
     }
@@ -2111,7 +2123,10 @@ const App: React.FC = () => {
       }
 
       const config = VOICE_ENGINE_CONFIGS[selectedVoiceEngine];
-      const selectedSpeaker = selectedSpeakers[selectedVoiceEngine];
+      const selectedSpeaker =
+        selectedVoiceEngine === 'aniwaffle'
+          ? aniwaffleSettings.speaker
+          : selectedSpeakers[selectedVoiceEngine];
       const options: Record<string, unknown> = {
         engineType: selectedVoiceEngine,
         onComplete: () => {
@@ -2835,6 +2850,11 @@ const App: React.FC = () => {
           if (Number.isFinite(speed)) options.deepgramSpeed = speed;
           break;
         }
+        case 'aniwaffle':
+          options.aniwaffleModel = aniwaffleSettings.model;
+          options.aniwaffleApiUrl =
+            aniwaffleSettings.apiUrl.trim() || undefined;
+          break;
         case 'gradium': {
           options.gradiumModel = gradiumModel;
           options.gradiumOutputFormat = gradiumOutputFormat;
@@ -2965,6 +2985,9 @@ const App: React.FC = () => {
     }
 
     // set the configured flag to true
+    if (selectedVoiceEngine === 'aniwaffle') {
+      saveAniwaffleSettings(aniwaffleSettings);
+    }
     setIsConfigured(true);
 
     console.log('AITuberOnAirCore initialized with options:', aituberOptions);
@@ -3852,9 +3875,11 @@ const App: React.FC = () => {
                           fontSize: '12px',
                         }}
                       >
-                        GLM-5.3 models always use thinking and default to Low
-                        for responsive chat. GLM-5.2 defaults to None. Aliases
-                        are normalized to the effective API effort.
+                        {model && isZaiAlwaysThinkingModel(model)
+                          ? 'Thinking is required. The default effort is Low.'
+                          : isZaiReasoningEffortModelSelected
+                            ? 'GLM-5.2 defaults to None. Aliases are normalized to the effective API effort.'
+                            : 'This model has no configurable reasoning effort.'}
                       </div>
                     </div>
                   )}
@@ -4034,8 +4059,9 @@ const App: React.FC = () => {
                                 fontSize: '12px',
                               }}
                             >
-                              Options follow the selected model. None explicitly
-                              disables reasoning for faster responses.
+                              {openRouterSupportedReasoningEfforts.includes('none')
+                                ? 'Choose None to disable reasoning.'
+                                : 'Choose a supported reasoning effort for this model.'}
                             </div>
                           </>
                         )}
@@ -4352,6 +4378,13 @@ const App: React.FC = () => {
                             medium, high, xhigh, and max reasoning.
                           </p>
                         )}
+                        {model === MODEL_GPT_6_3_ASTRA && (
+                          <p>
+                            Responses API is the default and is used for tools.
+                            GPT-6.3 Astra exposes low, medium, high, xhigh, and
+                            max reasoning; none and minimal map to low.
+                          </p>
+                        )}
                         {isGPT62Model(model) && (
                           <p>
                             Responses API is the default and is required for
@@ -4425,6 +4458,7 @@ const App: React.FC = () => {
                   </select>
 
                   {selectedVoiceEngine !== 'none' &&
+                    selectedVoiceEngine !== 'aniwaffle' &&
                     VOICE_ENGINE_CONFIGS[selectedVoiceEngine].needsApiKey && (
                       <>
                         <label
@@ -5463,6 +5497,12 @@ const App: React.FC = () => {
                         <option value="qwen/qwen3-tts-1.7b">
                           Qwen3 TTS 1.7B
                         </option>
+                        <option value="mistralai/voxtral-mini-tts-3-0">
+                          Voxtral TTS 3
+                        </option>
+                        <option value="assemblyai/assemblyai-tts-1-1">
+                          AssemblyAI TTS 1.1
+                        </option>
                       </select>
                       <div
                         style={{
@@ -5476,6 +5516,8 @@ const App: React.FC = () => {
                         ElevenLabsモデルはMP3形式で返します。
                         Qwen3 TTS 1.7BもMP3形式で、プリセット音声のみ使えます。
                         日本語にはono_annaを選んでください。速度・指示文・参照音声は設定できません。
+                        Voxtral TTS 3の日本語音声にはHarutoを選べます。
+                        AssemblyAI TTS 1.1はMP3形式で、どの音声でも対応する25言語を話せます。
                         音声は選択したモデルのカタログから選んでください。
                       </div>
                       <label htmlFor="openRouterSpeaker">Voice:</label>
@@ -5511,7 +5553,11 @@ const App: React.FC = () => {
                         )}
                         {openRouterVoices.map((voice) => (
                           <option key={voice.id} value={voice.id}>
-                            {voice.label}
+                            {openRouterTtsModel ===
+                              'mistralai/voxtral-mini-tts-3-0' &&
+                            voice.id === 'voice_3133'
+                              ? 'Haruto (Japanese, voice_3133)'
+                              : voice.label}
                           </option>
                         ))}
                       </select>
@@ -5878,6 +5924,30 @@ const App: React.FC = () => {
                       {deepgram.error && <p role="alert">{deepgram.error}</p>}
                     </div>
                   )}
+                  {selectedVoiceEngine === 'aniwaffle' && (
+                    <div className="aniwaffle-settings">
+                      <AniwaffleSettings
+                        {...aniwaffleSettings}
+                        apiKey={voiceApiKeys.aniwaffle}
+                        onApiKeyChange={(value) =>
+                          setVoiceApiKeys((prev) => ({
+                            ...prev,
+                            aniwaffle: value,
+                          }))
+                        }
+                        onApiUrlChange={(apiUrl) =>
+                          setAniwaffleSettings((prev) => ({ ...prev, apiUrl }))
+                        }
+                        onModelChange={(model) =>
+                          setAniwaffleSettings((prev) => ({ ...prev, model }))
+                        }
+                        onSpeakerChange={(speaker) =>
+                          setAniwaffleSettings((prev) => ({ ...prev, speaker }))
+                        }
+                      />
+                    </div>
+                  )}
+
                   {selectedVoiceEngine === 'gradium' && (
                     <div
                       style={{
@@ -7620,7 +7690,8 @@ const App: React.FC = () => {
                     selectedVoiceEngine !== 'fishAudio' &&
                     selectedVoiceEngine !== 'cartesia' &&
                     selectedVoiceEngine !== 'inworld' &&
-                    selectedVoiceEngine !== 'openRouter' && (
+                    selectedVoiceEngine !== 'openRouter' &&
+                    selectedVoiceEngine !== 'aniwaffle' && (
                       <>
                         <label
                           htmlFor="voiceSpeaker"
@@ -7789,7 +7860,7 @@ const App: React.FC = () => {
                       </>
                     )}
 
-                  {selectedVoiceEngine !== 'none' && (
+                  {showVoiceEngineDetails && (
                     <div
                       style={{
                         fontSize: '0.9em',

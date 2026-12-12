@@ -3,6 +3,7 @@ export const ENDPOINT_OPENROUTER_API =
 
 export const MODEL_OPENROUTER_MISTRAL_LARGE_4_0 = 'mistralai/mistral-large-4-0';
 
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. */
 export const MODEL_UNBIASED_PARETO_26_9 = 'unbiased/pareto-26.9';
 
 export const MODEL_UNBIASED_PARETO_26_10_PREVIEW =
@@ -11,8 +12,11 @@ export const MODEL_UNBIASED_PARETO_26_10_PREVIEW =
 export const MODEL_INCLUSIONAI_LING_3_1_FLASH = 'inclusionai/ling-3.1-flash';
 
 export const MODEL_UPSTAGE_SOLAR_PRO4 = 'upstage/solar-pro4';
+/** @deprecated OpenRouter expires this ID on December 3, 2026. Use MODEL_UPSTAGE_SOLAR_MINI_4_5. */
 export const MODEL_UPSTAGE_SOLAR_MINI4 = 'upstage/solar-mini4';
+export const MODEL_UPSTAGE_SOLAR_MINI_4_5 = 'upstage/solar-mini-4-5';
 export const MODEL_XIAOMI_MIMO_V2_6_FLASH = 'xiaomi/mimo-v2.6-flash';
+export const MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD = 'xiaomi/mimo-v2.6-flash-mopd';
 export const MODEL_APODEX_1_1_MINI_FREE = 'apodex/apodex-1.1-mini:free';
 
 export const MODEL_OPENAI_GPT_6_1_TERRA = 'openai/gpt-6.1-terra';
@@ -44,6 +48,7 @@ export const MODEL_NEX_AGI_NEX_N2_5_MINI_FREE = 'nex-agi/nex-n2.5-mini:free';
 export const MODEL_NEX_AGI_NEX_N2_5_PRO_FREE = 'nex-agi/nex-n2.5-pro:free';
 export const MODEL_QWEN_QWEN_3_8_MAX_0902 = 'qwen/qwen3.8-max-0902';
 export const MODEL_QWEN_QWEN_4_MAX = 'qwen/qwen4-max';
+export const MODEL_QWEN_QWEN_4_35B_A3B = 'qwen/qwen4-35b-a3b';
 export const MODEL_META_MUSE_SPARK_1_3 = 'meta/muse-spark-1.3';
 
 export const MODEL_NVIDIA_NEMOTRON_3_5_LIGHTNING =
@@ -61,9 +66,12 @@ export const MODEL_OPENROUTER_DEEPSEEK_V4_1_FLASH_1017 =
   'deepseek/deepseek-v4.1-flash-1017';
 export const MODEL_MOONSHOTAI_KIMI_K3_1_PRO = 'moonshotai/kimi-k3.1-pro';
 export const MODEL_MINIMAX_M3_1_FLASH = 'minimax/minimax-m3.1-flash';
+export const MODEL_MINIMAX_M4 = 'minimax/minimax-m4';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. */
 export const MODEL_UNBIASED_PARETO_26_10 = 'unbiased/pareto-26.10';
 export const MODEL_INCLUSIONAI_LING_3_0_FLASH_VL =
   'inclusionai/ling-3.0-flash-vl';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. */
 export const MODEL_NEX_AGI_NEX_N2_5_PRO = 'nex-agi/nex-n2.5-pro';
 
 export const MODEL_OPENAI_GPT_LUNA_LATEST = '~openai/gpt-luna-latest';
@@ -79,24 +87,34 @@ export const MODEL_BYTEDANCE_SEED_2_1_TURBO = 'bytedance-seed/seed-2-1-turbo';
 export const MODEL_NVIDIA_NEMOTRON_3_5_SUPER_VL =
   'nvidia/nemotron-3.5-super-vl';
 export const MODEL_OPENROUTER_SAKANA_NAMAZU = 'sakana/sakana-namazu';
+export const MODEL_ZAI_GLM_5_4 = 'z-ai/glm-5.4';
+export const MODEL_STEPFUN_STEP_5 = 'stepfun/step-5';
 
 export const MODEL_META_MUSE_EMBER = 'meta/muse-ember';
+export const MODEL_META_MUSE_EMBER_1_1_FREE = 'meta/muse-ember-1.1:free';
 export const MODEL_THINKINGMACHINES_INKLING_2_SMALL =
   'thinkingmachines/inkling-2-small';
 export const MODEL_THINKINGMACHINES_INKLING_2_MINI =
   'thinkingmachines/inkling-2-mini';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. */
 export const MODEL_NEX_AGI_NEX_N2_6 = 'nex-agi/nex-n2.6';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. */
 export const MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE =
   'inclusionai/ling-3.2-flash:free';
 
 // These catalog entries do not document a reasoning token-budget control.
 export const OPENROUTER_MODELS_WITHOUT_REASONING_BUDGET: readonly string[] = [
+  MODEL_MINIMAX_M4,
+  MODEL_ZAI_GLM_5_4,
+  MODEL_STEPFUN_STEP_5,
   MODEL_THINKINGMACHINES_INKLING_2_MINI,
   MODEL_OPENAI_GPT_6_2_SOL,
   MODEL_OPENAI_GPT_6_2_ASTRA,
   MODEL_QWEN_QWEN_4_MAX,
+  MODEL_QWEN_QWEN_4_35B_A3B,
   MODEL_TENCENT_HY4_FLASH,
   MODEL_META_MUSE_EMBER,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
   MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   MODEL_NEX_AGI_NEX_N2_6,
   MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
@@ -116,7 +134,9 @@ export const OPENROUTER_MODELS_WITHOUT_REASONING_BUDGET: readonly string[] = [
   MODEL_INCLUSIONAI_LING_3_1_FLASH,
   MODEL_UPSTAGE_SOLAR_PRO4,
   MODEL_UPSTAGE_SOLAR_MINI4,
+  MODEL_UPSTAGE_SOLAR_MINI_4_5,
   MODEL_XIAOMI_MIMO_V2_6_FLASH,
+  MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
   MODEL_APODEX_1_1_MINI_FREE,
   MODEL_NVIDIA_NEMOTRON_3_5_LIGHTNING,
   MODEL_QWEN_QWEN_3_8_27B,
@@ -149,7 +169,9 @@ export const MODEL_OPENAI_GPT_5_5_PRO = 'openai/gpt-5.5-pro';
 export const MODEL_OPENAI_GPT_5_5 = 'openai/gpt-5.5';
 export const MODEL_OPENAI_GPT_5_1_CHAT = 'openai/gpt-5.1-chat';
 export const MODEL_OPENAI_GPT_5_1_CODEX = 'openai/gpt-5.1-codex';
+/** @deprecated OpenRouter expires this ID on December 11, 2026. Use MODEL_OPENAI_GPT_6_1_TERRA. */
 export const MODEL_OPENAI_GPT_5_MINI = 'openai/gpt-5-mini';
+/** @deprecated OpenRouter expires this ID on December 11, 2026. Use MODEL_OPENAI_GPT_6_LUNA. */
 export const MODEL_OPENAI_GPT_5_NANO = 'openai/gpt-5-nano';
 export const MODEL_OPENAI_GPT_4O = 'openai/gpt-4o';
 export const MODEL_OPENAI_GPT_4_1_MINI = 'openai/gpt-4.1-mini';
@@ -173,7 +195,9 @@ export const MODEL_GOOGLE_GEMINI_3_7_FLASH = 'google/gemini-3.7-flash';
 export const MODEL_GOOGLE_GEMINI_3_6_FLASH = 'google/gemini-3.6-flash';
 export const MODEL_GOOGLE_GEMINI_3_5_FLASH_LITE =
   'google/gemini-3.5-flash-lite';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. Use MODEL_GOOGLE_GEMINI_3_8_FLASH. */
 export const MODEL_GOOGLE_GEMINI_2_5_PRO = 'google/gemini-2.5-pro';
+/** @deprecated No endpoint on OpenRouter as of December 2, 2026. Use MODEL_GOOGLE_GEMINI_3_5_FLASH_LITE. */
 export const MODEL_GOOGLE_GEMINI_2_5_FLASH = 'google/gemini-2.5-flash';
 export const MODEL_GOOGLE_GEMINI_2_5_FLASH_LITE_PREVIEW_09_2025 =
   'google/gemini-2.5-flash-lite-preview-09-2025';
@@ -202,6 +226,16 @@ export const MODEL_QWEN_QWEN_3_8_FLASH = 'qwen/qwen3.8-flash';
 
 // Deprecated or removed catalog IDs remain exported for compatibility.
 export const OPENROUTER_DEPRECATED_MODELS = [
+  MODEL_UPSTAGE_SOLAR_MINI4,
+  MODEL_OPENAI_GPT_5_MINI,
+  MODEL_OPENAI_GPT_5_NANO,
+  MODEL_GOOGLE_GEMINI_2_5_PRO,
+  MODEL_GOOGLE_GEMINI_2_5_FLASH,
+  MODEL_UNBIASED_PARETO_26_9,
+  MODEL_UNBIASED_PARETO_26_10,
+  MODEL_NEX_AGI_NEX_N2_6,
+  MODEL_NEX_AGI_NEX_N2_5_PRO,
+  MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
   MODEL_INCEPTION_MERCURY_2_5,
   MODEL_INCEPTION_MERCURY_3,
   MODEL_MOONSHOTAI_KIMI_K2_5,
@@ -288,6 +322,18 @@ const OPENROUTER_MODEL_REASONING: Record<
     defaultEffort?: OpenRouterReasoningEffort;
   }
 > = {
+  [MODEL_ZAI_GLM_5_4]: {
+    efforts: ['max', 'high', 'low'],
+    defaultEffort: 'low',
+  },
+  [MODEL_STEPFUN_STEP_5]: {
+    efforts: ['max', 'xhigh', 'high', 'medium', 'low'],
+    defaultEffort: 'low',
+  },
+  [MODEL_META_MUSE_EMBER_1_1_FREE]: {
+    efforts: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+    defaultEffort: 'minimal',
+  },
   [MODEL_META_MUSE_EMBER]: {
     efforts: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
     defaultEffort: 'minimal',
@@ -364,6 +410,10 @@ const OPENROUTER_MODEL_REASONING: Record<
     efforts: ['none', 'low', 'high', 'max'],
     defaultEffort: 'none',
   },
+  [MODEL_MINIMAX_M4]: {
+    efforts: ['max', 'xhigh', 'high', 'medium', 'low'],
+    defaultEffort: 'low',
+  },
   [MODEL_MINIMAX_M3_1_FLASH]: {
     efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
     defaultEffort: 'low',
@@ -395,7 +445,15 @@ const OPENROUTER_MODEL_REASONING: Record<
     efforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
     defaultEffort: 'none',
   },
+  [MODEL_UPSTAGE_SOLAR_MINI_4_5]: {
+    efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
+    defaultEffort: 'none',
+  },
   [MODEL_XIAOMI_MIMO_V2_6_FLASH]: { efforts: [], defaultEffort: undefined },
+  [MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD]: {
+    efforts: [],
+    defaultEffort: undefined,
+  },
   [MODEL_APODEX_1_1_MINI_FREE]: { efforts: [], defaultEffort: undefined },
   [MODEL_NVIDIA_NEMOTRON_3_5_LIGHTNING]: {
     efforts: [],
@@ -600,6 +658,10 @@ const OPENROUTER_MODEL_REASONING: Record<
     efforts: ['xhigh', 'high', 'medium', 'low', 'minimal'],
     defaultEffort: 'minimal',
   },
+  [MODEL_QWEN_QWEN_4_35B_A3B]: {
+    efforts: ['xhigh', 'high', 'low', 'none'],
+    defaultEffort: 'none',
+  },
   [MODEL_QWEN_QWEN_4_MAX]: {
     efforts: ['xhigh', 'high', 'low', 'none'],
     defaultEffort: 'none',
@@ -612,14 +674,15 @@ const OPENROUTER_MODEL_REASONING: Record<
 
 // Free tier models
 export const OPENROUTER_FREE_MODELS = [
-  MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
   MODEL_GOOGLE_GEMMA_4_31B_IT_FREE,
   MODEL_NVIDIA_NEMOTRON_3_5_SUPER_VL_FREE,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
 ];
 
 // Vision supported models on OpenRouter
 export const OPENROUTER_VISION_SUPPORTED_MODELS = [
   MODEL_META_MUSE_EMBER,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
   MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   MODEL_THINKINGMACHINES_INKLING_2_MINI,
   MODEL_NEX_AGI_NEX_N2_6,
@@ -641,11 +704,13 @@ export const OPENROUTER_VISION_SUPPORTED_MODELS = [
   MODEL_OPENROUTER_DEEPSEEK_V4_1_FLASH_1017,
   MODEL_MOONSHOTAI_KIMI_K3_1_PRO,
   MODEL_MINIMAX_M3_1_FLASH,
+  MODEL_MINIMAX_M4,
   MODEL_UNBIASED_PARETO_26_10,
   MODEL_INCLUSIONAI_LING_3_0_FLASH_VL,
   MODEL_NEX_AGI_NEX_N2_5_PRO,
 
   MODEL_XIAOMI_MIMO_V2_6_FLASH,
+  MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
   MODEL_QWEN_QWEN_3_8_27B,
   MODEL_QWEN_QWEN_3_8_OMNI_FLASH,
   MODEL_OPENAI_GPT_6_1_SOL,
@@ -672,6 +737,7 @@ export const OPENROUTER_VISION_SUPPORTED_MODELS = [
   MODEL_NEX_AGI_NEX_N2_5_PRO_FREE,
   MODEL_QWEN_QWEN_3_8_MAX_0902,
   MODEL_QWEN_QWEN_4_MAX,
+  MODEL_QWEN_QWEN_4_35B_A3B,
   MODEL_META_MUSE_SPARK_1_3,
   MODEL_OPENROUTER_AUTO_BETA,
   MODEL_MOONSHOTAI_KIMI_K3,
@@ -707,6 +773,7 @@ export const OPENROUTER_VISION_SUPPORTED_MODELS = [
   MODEL_GOOGLE_GEMINI_2_5_PRO,
   MODEL_GOOGLE_GEMINI_2_5_FLASH,
   MODEL_GOOGLE_GEMINI_2_5_FLASH_LITE_PREVIEW_09_2025,
+  MODEL_ZAI_GLM_5_4,
   MODEL_ZAI_GLM_5_3_FLASH,
   MODEL_ZAI_GLM_5_3_FLASHX,
   MODEL_OPENROUTER_DEEPSEEK_V4_FLASH_VISION_EXP,
@@ -722,6 +789,7 @@ export const OPENROUTER_VISION_SUPPORTED_MODELS = [
   MODEL_GOOGLE_GEMMA_4_31B_IT_FREE,
   MODEL_NVIDIA_NEMOTRON_3_5_SUPER_VL_FREE,
   MODEL_OPENAI_GPT_6_1_TERRA,
+  MODEL_STEPFUN_STEP_5,
 ];
 
 // Rate limits for free tier

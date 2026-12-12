@@ -1,8 +1,72 @@
 # AITuber OnAir Core
 
-### Chat 0.73.0 and Voice 0.31.0
+### Chat 0.77.0 and Voice 0.34.0
 
-Core 0.26.33 uses published Chat 0.73.0 and Voice 0.31.0.
+Core 0.26.39 exports `MODEL_GPT_6_3_ASTRA` (`gpt-6.3-astra`) and
+`MODEL_META_MUSE_EMBER_1_1_FREE` (`meta/muse-ember-1.1:free`). GPT-6.3 Astra is
+an opt-in OpenAI model for text and image input, streaming, and tool calls. It
+uses the Responses API and `low` reasoning by default, and offers `low`,
+`medium`, `high`, `xhigh`, and `max`. Muse Ember 1.1 Free is a rate-limited
+free OpenRouter model with image input, streaming, and tool calls. It requires
+reasoning and defaults to `minimal`. Select either in React Basic.
+
+Every React example with OpenRouter speech settings adds AssemblyAI TTS 1.1
+(`assemblyai/assemblyai-tts-1-1`). Choose a voice from the model's catalog; any
+voice can speak the model's 25 supported languages, and audio is MP3. Fish
+Audio's Model selector adds S3 Pro (`s3-pro`); `s2-pro` remains the default.
+Fish Audio retires `s1` on 2026-12-31 and then serves `s1` requests with
+`s3-pro`. Convert parenthesis emotion tags to bracket tags yourself. See the
+[Fish Audio migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1).
+
+### Aniwaffle speech in Voice 0.33.0
+
+Core 0.26.38 re-exports `AniwaffleEngine`, `AniwaffleModel`,
+`AniwaffleVoiceServiceOptions`, and the API URL constants. Set
+`voiceOptions.engineType` to `'aniwaffle'` with an Aniwaffle workspace API key
+and a `speaker` such as `'builtin_voice_051'`. Waffle Mono is the default.
+Set `aniwaffleModel` to choose Mono Flash or Stereo, or `aniwaffleApiUrl`
+to change the speech endpoint. The React examples list built-in voices and
+can look up workspace voices. See the [Voice setup guide](../voice/README.md#aniwaffle).
+
+### Qwen4 35B A3B and MiniMax M4 in Chat 0.76.0
+
+Core 0.26.37 exports `MODEL_QWEN_QWEN_4_35B_A3B` (`qwen/qwen4-35b-a3b`) and
+`MODEL_MINIMAX_M4` (`minimax/minimax-m4`), both paid OpenRouter routes. Select
+either in React Basic for text or image input, streaming, and tool calls.
+Qwen4 35B A3B offers `none` (the SDK default), `low`, `high`, and `xhigh`.
+MiniMax M4 requires reasoning and offers `low` (the SDK default), `medium`,
+`high`, `xhigh`, and `max`.
+
+OpenRouter currently marks MiniMax M4's only provider as provisional, so the
+OpenRouter account must allow provisional providers before this route works.
+Review the provider's data handling before opting in; AITuber OnAir does not
+change privacy settings.
+
+### GLM-5.4 in Chat 0.75.0
+
+Core 0.26.36 exports `MODEL_GLM_5_4` (`glm-5.4`, Z.ai Model API) and
+`MODEL_ZAI_GLM_5_4` (`z-ai/glm-5.4`, paid OpenRouter route). Select either
+in React Basic for text or image input, streaming, and tool calls. Both require
+reasoning and offer `low` (the SDK default), `high`, and `max`.
+
+On native Z.ai, Core forwards the assistant's reasoning with tool results
+within the same turn. The conversation log stores only the visible reply.
+For reasoning continuity across turns, use Chat directly with
+`thinking.clear_thinking` set to `false` and replay the returned `assistant_message`.
+
+### Chat 0.74.0 and Voice 0.32.0
+
+Core 0.26.35 uses Chat 0.74.0 and Voice 0.32.0. OpenRouter chat supports three
+more models with streaming and tools. Solar Mini 4.5 (`upstage/solar-mini-4-5`)
+accepts text. Step 5 (`stepfun/step-5`) and MiMo V2.6 Flash MOPD
+(`xiaomi/mimo-v2.6-flash-mopd`) also accept images. PLaMo defaults to
+`plamo-3.1-prime`. For saved OpenRouter IDs, see the [migration table](../chat/README.md#retired-openrouter-models).
+
+For OpenRouter speech, select Voxtral TTS 3 (`mistralai/voxtral-mini-tts-3-0`)
+and choose Haruto (`voice_3133`) from its voice catalog for Japanese MP3 audio.
+
+### Gemini 4 Neon and earlier model updates
+
 Gemini 4 Neon is an explicit, paid, image-capable option with streaming and
 tools on two routes. Native Gemini (`gemini-4-neon`, `MODEL_GEMINI_4_NEON`)
 exposes `low` (package default), `medium`, and `high`; OpenRouter
@@ -56,11 +120,8 @@ the provider default:
 | --- | --- |
 | `meta/muse-ember` | max, xhigh, high, medium, low, minimal (`minimal`) |
 | `thinkingmachines/inkling-2-small` | max, high, medium, low, minimal (`minimal`) |
-| `nex-agi/nex-n2.6` | high, medium (`medium`); thinking cannot be disabled |
-| `inclusionai/ling-3.2-flash:free` | No effort selector; provider default |
 
-These routes expose no reasoning token-budget control. Ling uses its exact
-`:free` ID and retains `includeReasoning` display control. Audio, video, and
+These routes expose no reasoning token-budget control. Audio, video, and
 file inputs are not added. See the [Chat documentation](../chat/README.md).
 
 Claude Fable 5.2
@@ -221,21 +282,20 @@ to production when switching back to Gradium.
 
 ### OpenRouter TTS setup
 
-Use `engineType: 'openRouter'`, an OpenRouter API key, an explicit
-`openRouterModel` (`microsoft/mai-voice-2.1` or
-`microsoft/mai-voice-2.1-flash`), and a full voice ID from that model's
-catalog, such as `en-US-Harper:MAI-Voice-2.1`. Core re-exports
-`OpenRouterEngine`, `OpenRouterTtsModel`, the option types, and
-`OPENROUTER_TTS_API_URL` / `OPENROUTER_MODELS_API_URL`.
-`getVoiceEngineVoiceList('openRouter', { openRouterModel })` returns only
-the selected model's voices. Both models are public previews without an SLA
-and are not recommended for production. Catalogs checked on October 1, 2026
-had no Japanese voices.
+Set `engineType: 'openRouter'`, your API key, an explicit `openRouterModel`,
+and a `speaker` ID from that model's catalog. For Japanese MP3 speech with
+Voxtral TTS 3, use `mistralai/voxtral-mini-tts-3-0` and select Haruto
+(`voice_3133`) if listed. AssemblyAI TTS 1.1
+(`assemblyai/assemblyai-tts-1-1`) returns MP3, and any of its catalog voices can
+speak its 25 supported languages. The Microsoft MAI models are public previews
+without an SLA. Their October 1, 2026 catalogs listed no Japanese voices.
 
-All ten React TTS examples add an OpenRouter engine. No preview model is
-selected automatically. After a model is chosen, its voices load and an English
-voice is selected; users can pick another. The TTS API key field shares the
-OpenRouter key from the LLM settings, so users enter it only once.
+Core re-exports `OpenRouterEngine`, `OpenRouterTtsModel`, the option types,
+and `OPENROUTER_TTS_API_URL` / `OPENROUTER_MODELS_API_URL`.
+`getVoiceEngineVoiceList('openRouter', { openRouterModel })` returns only the
+selected model's voices. In the React examples, choose a model to load its
+voice list and select a speaker. If OpenRouter is also the chat provider, the
+speech settings can use the same API key.
 The examples call OpenRouter directly from the browser, so the API key is
 visible to the page; deploy shared apps behind your own backend. Direct access
 depends on the provider's CORS policy.
@@ -1463,11 +1523,11 @@ Possible use cases for `chatLogUpdated` include:
 - **AivisSpeech**: Speech synthesis using AI technology.  
 - **Aivis Cloud**: High-quality Japanese text-to-speech service with SSML support, emotional intensity control, and multiple output formats (WAV, FLAC, MP3, AAC, Opus).
 - **OpenAI TTS**: Text-to-speech API from OpenAI.
-- **Gemini TTS**: Gemini API-based text-to-speech with selectable preview TTS models including `gemini-3.1-flash-tts-preview`, plus style/audio-tag prompt support.
+- **Gemini TTS**: Gemini API-based text-to-speech with style and audio-tag prompts. For the 3.1 and 2.5 TTS previews, the earliest shutdown is December 18, 2026. [Gemini deprecations](https://aistudio.google.com/docs/deprecations).
 - **xAI TTS**: xAI text-to-speech with selectable codec, sample rate, and bit rate options.
 - **Unreal Speech**: Unreal Speech v8 `/stream` endpoint with bitrate, speed, pitch, codec, and temperature options.
 - **ElevenLabs**: ElevenLabs Text to Speech API with model, output format, language code, voice settings, and text normalization options.
-- **Fish Audio**: Fish Audio one-shot, single-speaker TTS with explicit `drama-3` and `drama-3-preview` model choices, S2 Pro by default, configurable output/latency options, and reference-voice list discovery.
+- **Fish Audio**: Fish Audio one-shot, single-speaker TTS with explicit `s3-pro`, `drama-3`, and `drama-3-preview` model choices, S2 Pro by default, configurable output/latency options, and reference-voice list discovery.
 - **Cartesia**: Cartesia synchronous TTS with Sonic 3.5 / 3.6, language/output controls, and voice-list discovery.
 - **Deepgram Flux**: English/Japanese one-shot MP3 speech with a public voice catalog and optional speed control.
 - **Inworld**: Inworld TTS REST API with selectable model, audio encoding, sample rate, bitrate, language, delivery mode, and temperature options.
@@ -1646,7 +1706,7 @@ on a protected backend; use a Node/backend integration.
 
 - **Sakana AI**: Supports Fugu (`fugu`), the exact Fugu Ultra v1.1 ID (`fugu-ultra-v1.1`), and the Japanese-focused, vision-capable Sakana Namazu (`sakana-namazu`) through the first-class `sakana` provider. Namazu disables optional thinking by default for responsive chat and can enable it explicitly through chat template options. Older aliases remain compatibility exports. Browser examples show this provider as disabled because direct browser requests can fail with CORS; use Node.js or a backend proxy.
 - **Sarashina**: Backend-only free-beta text, streaming and tool calls. Nano is the lightweight chat default; Mini and Mini Thinking are explicit options. Its API keys must remain server-side, so direct-browser examples show it disabled. Keep returned assistant reasoning state unchanged for continuation. See [API docs](https://docs.sarashina.ai/) and [data-use terms](https://sarashina.ai/terms).
-- **PLaMo**: Supports PLaMo 3.0 Prime (`plamo-3.0-prime`) and PLaMo 3.1 Prime (`plamo-3.1-prime`) through the first-class `plamo` provider. Retired PLaMo 2.2 Prime remains a compatibility export.
+- **PLaMo**: Defaults to `plamo-3.1-prime`. You can explicitly select `plamo-3.0-prime` until its scheduled retirement on January 31, 2027. Retired PLaMo 2.2 Prime remains a compatibility export.
 - **Z.ai**: Supports GLM-5.3, the vision-capable GLM-5.3 Flash, GLM-5.2, GLM-5.1, GLM-5/GLM-5-Turbo (text-only), GLM-5V-Turbo (vision), GLM-4.7, GLM-4.7 Flash/FlashX, GLM-4.6, GLM-4.6V, and GLM-4.6V Flash/FlashX. GLM-5.3 models always use thinking, expose only `low`, `high`, and `max`, and default to the minimum `low` level for responsive chat. GLM-5.2 continues to default to `none`.
 - **Kimi**: Kimi K3.1 Pro (`kimi-k3.1-pro`, default), K3.1 Pro Highspeed, and K3 support vision and `low` / `high` / `max` reasoning. The package defaults to `low`; the API defaults to `max`. Deprecated K2 constants remain exported for saved configurations. Optional K2 thinking defaults to disabled; K2.7 Code models require thinking.
 - **OpenRouter**: Supports a curated OpenRouter model list, including Auto Router and Auto Router Beta, Fusion, latest-family aliases, OpenAI GPT-5.6, Claude Fable 5 / Sonnet 5 / Opus 5 / Opus 4.8, Gemini 3.7/3.6/3.5, Z.ai GLM-5.3 / GLM-5.3 Flash / GLM-5.2, xAI Grok 4.6/4.5, Kimi K3 / Kimi K2.6, Qwen3.8 Flash, KAT-Coder V2.5, and DeepSeek V4 Flash / V4 Flash Vision Exp / V4 Pro 0813. Model-aware vision and reasoning controls use Chat's current per-model values and low-latency defaults; catalog-absent IDs remain compatibility exports but are not advertised.
@@ -1834,6 +1894,9 @@ runtime with the underlying SDK error details.
 ## Memory & Persistence
 
 **AITuberOnAirCore** includes a memory feature that maintains the context of long-running conversations. The AI summarizes older messages, preserving short-, mid-, and long-term context for more coherent responses.
+
+For API-based providers, memory summaries use the same chat provider, model,
+endpoint, and API key as normal chat.
 
 ### Memory Types
 
@@ -2321,9 +2384,9 @@ Deepgram Japanese presets are `flux-ayumi-ja`, `flux-hayato-ja`, `flux-nozomi-ja
 
 ### Sarashina and reasoning defaults
 
-This Core release uses Core 0.26.33 with Chat 0.73.0 and Voice 0.31.0. Sarashina is
+This Core release uses Core 0.26.39 with Chat 0.77.0 and Voice 0.34.0. Sarashina is
 shown but disabled for new browser selections, like Sakana AI. Avatar apps preserve saved provider, model and key values;
-the Basic example persists only catalog settings. The backend provider offers text-only
+the Basic example persists catalog settings and Aniwaffle model, voice, and endpoint settings. The backend provider offers text-only
 `sarashina3-nano` (default), `sarashina3-mini`, and `sarashina3.2-mini-thinking`;
 Guard is moderation-only and is not a chat choice. Sarashina is a free beta
 subject to [eligibility and data-use terms](https://sarashina.ai/terms).

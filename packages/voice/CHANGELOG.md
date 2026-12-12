@@ -1,5 +1,34 @@
 # @aituber-onair/voice
 
+## 0.34.0
+
+### Minor Changes
+
+- Add AssemblyAI TTS 1.1 as an explicit OpenRouter option for one-shot MP3 synthesis with model-specific catalog voices.
+- Add Fish Audio S3 Pro as an explicit model for one-shot speech through
+  the native Fish Audio engine. The default remains S2 Pro.
+
+### Patch Changes
+
+- Correct the Fish Audio S1 retirement notice: Fish Audio will serve `s1` requests with `s3-pro` after December 31, 2026. The Voice engine default is unchanged.
+
+## 0.33.0
+
+### Minor Changes
+
+- [#463](https://github.com/shinshin86/aituber-onair/pull/463) Thanks [@tarafans](https://github.com/tarafans)! - Add the Aniwaffle TTS engine (`engineType: 'aniwaffle'`) with the Waffle Mono, Mono Flash, and Stereo models, 48 kHz WAV output, emotion tags, and a voice list. The React example adds Aniwaffle with built-in voices and a model selector.
+
+## 0.32.0
+
+### Minor Changes
+
+- Add Voxtral TTS 3 to OpenRouter with MP3 output and a Japanese voice option, Haruto, in the React example.
+
+### Patch Changes
+
+- Update the earliest shutdown date for the Gemini 3.1 and 2.5 TTS previews to December 18, 2026. Google recommends `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`. [Gemini deprecations](https://aistudio.google.com/docs/deprecations).
+- Update the ElevenLabs README example to use Eldrin, the suggested replacement for George.
+
 ## 0.31.1
 
 ### Patch Changes

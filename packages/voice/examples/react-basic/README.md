@@ -54,10 +54,11 @@ The app will open at `http://localhost:3000` with hot reload enabled.
 ### Supported Voice Engines
 
 - **OpenAI TTS** - High-quality voices with API key
-- **OpenRouter TTS** - Explicit opt-in models from Microsoft, ElevenLabs, and Qwen, with model-scoped voice lists; no model is selected by default
+- **OpenRouter TTS** - Explicit opt-in models from Microsoft, ElevenLabs, Qwen, and Mistral, with model-scoped voice lists; no model is selected by default
 - **OpenAI-Compatible TTS** - Self-hosted OpenAI-style endpoints such as Kokoro FastAPI
 - **Inworld TTS** - Non-streaming Inworld REST API with Basic authentication
 - **Gradium TTS** - One-shot Gradium REST API with flagship voice presets
+- **Aniwaffle** - Waffle Mono or Waffle Stereo with built-in voice presets and voice-list lookup
 - **Fish Audio** - S2 Pro one-shot TTS with model/reference selection and explicit Drama 3 released/preview choices
 - **Cartesia** - Sonic 3.6 alias/snapshot options with voice-list selection; Sonic 3.5 remains the default
 - **ElevenLabs** - Explicit Eleven v4 option with model-aware voice settings; Flash v2.5 remains the default
@@ -152,15 +153,16 @@ The built files will be in the `dist/` directory and can be deployed to any stat
 # Vite proxies it to https://api.fish.audio/v1/tts.
 # Enter an API key, fetch the model/voice list, and select a reference ID.
 # S2 Pro is the sample default. The promotional free model is opt-in.
-# Select Drama 3 for the released drama-3 model and single-speaker speech.
+# Select S3 Pro or Drama 3 for single-speaker speech.
 # Drama 3 Preview is opt-in; behavior and availability may change.
-# Both choices use the existing HTTP route; the default stays S2 Pro.
+# These choices use the existing HTTP route; the default stays S2 Pro.
 # Production hosting must implement equivalent /api/fish-audio routes.
 ```
 
 The Fish Audio sample sends one reference ID and does not map `Talk.style` to
 model-specific direction or configure multi-speaker dialogue. The static build
 does not include a proxy server; keep API keys server-side in production.
+S3 Pro uses the paid native `s3-pro` model from the [Fish Audio announcement](https://fish.audio/blog/fish-audio-s3-pro/).
 The released `drama-3` ID is documented in the native
 [TTS API](https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech)
 and the [October 13, 2026 announcement](https://fish.audio/blog/fish-audio-drama-3/).
@@ -218,6 +220,17 @@ Select `qwen/qwen3-tts-1.7b` and fetch its voices to use Qwen3 TTS 1.7B.
 Choose `ono_anna` for Japanese speech. It uses one-shot MP3 playback with
 preset voices only; there are no speed, instruction, or reference audio controls.
 
+For Japanese speech with Voxtral TTS 3, choose **Voxtral TTS 3**
+(`mistralai/voxtral-mini-tts-3-0`), enter your OpenRouter API key, click
+**Fetch model voices**, and select **Haruto (Japanese, voice_3133)**. Enter
+Japanese text and click **Speak** for MP3 playback.
+
+For **AssemblyAI TTS 1.1** (`assemblyai/assemblyai-tts-1-1`), enter your
+OpenRouter API key, click **Fetch model voices**, and choose a voice from the
+selected model’s catalog. Any catalog voice can speak the model’s 25 supported
+languages. Click **Speak**
+for one-shot MP3 playback. Language overrides and word timestamps are not exposed.
+
 Preview models require an explicit choice and are unsuitable as production
 defaults. This example offers `microsoft/mai-voice-2.1` and
 `microsoft/mai-voice-2.1-flash` through the dedicated `openRouter` engine.
@@ -233,7 +246,7 @@ example's default engine; switching to OpenRouter leaves the model unselected.
    is not currently listed in the MAI voice catalog.
 
 The voice selector uses `supported_voices` for the exact selected model from
-`GET https://openrouter.ai/api/v1/models?output_modalities=speech`. Voice IDs
+`GET https://openrouter.ai/api/v1/models?output_modalities=speech`. MAI voice IDs
 include their model suffix, such as `en-US-Harper:MAI-Voice-2.1` or
 `en-US-Harper:MAI-Voice-2.1-Flash`. Changing models clears the old voice and
 requires a new catalog lookup. Changing the key or models endpoint also clears
@@ -313,6 +326,21 @@ The selection is passed as `gradiumModel` on the next **Speak** request; select
 production. Beta behavior may change.
 See Gradium's [model selection guide](https://docs.gradium.ai/guides/text-to-speech#model-selection)
 and [REST request documentation](https://docs.gradium.ai/guides/text-to-speech-rest).
+
+#### Aniwaffle
+```bash
+# Default endpoint: https://aniwaffle.com/v1/tts
+# Enter an Aniwaffle API key (awp_...), then pick a built-in voice or fetch
+# the voice list, which also includes the workspace's cloned voices.
+# Speech and voice-list requests go directly from the browser.
+```
+
+Open **Aniwaffle パラメータ** to choose **Aniwaffle Model**. Waffle Mono is
+selected initially. Waffle Stereo returns two-channel audio; wrap text in a
+position tag such as `<left:near>…</left:near>` to place the voice. If you
+change the endpoint, the voice list is fetched from `voices` next to it.
+See [models](https://aniwaffle.com/docs/models) and
+[emotion and sound tags](https://aniwaffle.com/docs/emotion-tags).
 
 #### Aivis Cloud
 ```bash
@@ -462,13 +490,15 @@ For production applications, consider:
 - Gemini TTS defaults to `gemini-3.8-flash-tts` through the Interactions API.
   Language Code is disabled for 3.8 because language is detected automatically;
   Style Prompt is sent as speech metadata. The three legacy 3.1/2.5 preview
-  models remain selectable, but are deprecated with earliest shutdown on
-  2026-11-17.
+  models remain selectable for compatibility. Their earliest possible shutdown
+  date is 2026-12-18. Google recommends `gemini-3.8-flash-tts` or
+  `gemini-3.8-flash-lite-tts`. [Gemini deprecations](https://aistudio.google.com/docs/deprecations).
 - OpenAI's `tts-1`, `tts-1-hd`, and `gpt-4o-mini-tts` Speech API models shut
   down on 2027-01-06. The Realtime-only successor is outside this example.
   Select an OpenAI model before its voice; only compatible voices appear and
   invalid selections reset to alloy when changing models.
 - Cartesia defaults to stable `sonic-3.6`; `sonic-3.5` remains selectable.
-- Fish Audio `s1` retires on 2026-12-31 and then routes to `s2.1-pro`.
+- Fish Audio retires `s1` on 2026-12-31 and then serves `s1` requests with
+  `s3-pro`. See the [migration guide](https://docs.fish.audio/developer-guide/models-pricing/migrate-from-s1).
   Convert parenthesis emotion tags to bracket tags when migrating; the engine
   does not do this automatically. `s2.1-pro-free` is free through 2026-11-30.

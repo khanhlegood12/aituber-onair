@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { openrouterModels } from '../src/constants/openrouter';
 import { refreshCatalog } from '../src/openrouterCatalog';
 
 vi.mock('@aituber-onair/voice', async (importOriginal) => {
@@ -64,6 +65,57 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 describe('released model settings', () => {
+  it('loads Aniwaffle workspace voices and preserves a previously saved model', async () => {
+    localStorage.setItem(
+      'AITuberOnAirCore_example_react-basic-aniwaffle',
+      JSON.stringify({
+        model: 'waffle:0.1-flash-preview',
+        speaker: 'builtin_voice_062',
+      }),
+    );
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        voices: [{ id: 'workspace-voice', name: 'Workspace voice' }],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await act(async () => root.render(<App />));
+    await button('設定');
+    await button('音声設定');
+    await choose('voiceEngine', 'aniwaffle');
+
+    const model = container.querySelector<HTMLSelectElement>(
+      '#tts-aniwaffle-model',
+    )!;
+    const voice = () =>
+      container.querySelector<HTMLSelectElement>('#tts-aniwaffle-speaker')!;
+    expect(model.value).toBe('waffle:0.1-flash-preview');
+    expect(voice().value).toBe('builtin_voice_062');
+    expect(voice().options).toHaveLength(18);
+
+    const key = container.querySelector<HTMLInputElement>(
+      '#tts-aniwaffle-apikey',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(key, 'test-only-key');
+      key.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await button('話者一覧を取得');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://aniwaffle.com/v1/voices',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer test-only-key' },
+      }),
+    );
+    await choose('tts-aniwaffle-speaker', 'workspace-voice');
+    expect(voice().selectedOptions[0].text).toBe('Workspace voice');
+  });
+
   it.each([
     ['google/gemini-4-hydrogen', ['low', 'medium', 'high'], 'low'],
     [
@@ -72,15 +124,32 @@ describe('released model settings', () => {
       'minimal',
     ],
     [
+      'meta/muse-ember-1.1:free',
+      ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+      'minimal',
+    ],
+    [
       'thinkingmachines/inkling-2-small',
       ['max', 'high', 'medium', 'low', 'minimal'],
       'minimal',
     ],
-    ['nex-agi/nex-n2.6', ['high', 'medium'], 'medium'],
-    ['inclusionai/ling-3.2-flash:free', [], undefined],
     ['google/gemini-4-neon', ['xhigh', 'high', 'medium', 'low'], 'low'],
     ['tencent/hy4-flash', [], undefined],
+    ['z-ai/glm-5.4', ['max', 'high', 'low'], 'low'],
+    ['stepfun/step-5', ['max', 'xhigh', 'high', 'medium', 'low'], 'low'],
+    [
+      'upstage/solar-mini-4-5',
+      ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
+      'none',
+    ],
+    ['xiaomi/mimo-v2.6-flash-mopd', [], undefined],
     ['qwen/qwen4-max', ['xhigh', 'high', 'low', 'none'], 'none'],
+    ['qwen/qwen4-35b-a3b', ['xhigh', 'high', 'low', 'none'], 'none'],
+    [
+      'minimax/minimax-m4',
+      ['max', 'xhigh', 'high', 'medium', 'low'],
+      'low',
+    ],
     [
       'openai/gpt-6.2-sol',
       ['max', 'xhigh', 'high', 'medium', 'low'],
@@ -99,6 +168,7 @@ describe('released model settings', () => {
   ] as const)(
     'propagates %s and only its supported reasoning controls',
     async (model, efforts, defaultEffort) => {
+      expect(openrouterModels).toContain(model);
       vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue({
@@ -108,7 +178,10 @@ describe('released model settings', () => {
               {
                 id: model,
                 architecture: {
-                  input_modalities: ['text', 'image'],
+                  input_modalities:
+                    model === 'upstage/solar-mini-4-5'
+                      ? ['text']
+                      : ['text', 'image'],
                   output_modalities: ['text'],
                 },
                 supported_parameters: ['reasoning', 'tools'],
@@ -146,6 +219,64 @@ describe('released model settings', () => {
     },
   );
 
+  it('offers native GLM-5.4 with mandatory thinking as an explicit choice', async () => {
+    await act(async () => root.render(<App />));
+    await button('設定');
+    await choose('chatProvider', 'zai');
+    expect(container.querySelector<HTMLSelectElement>('#model')!.value).toBe('glm-5.3');
+    await choose('model', 'glm-5.4');
+    expect(container.querySelector<HTMLSelectElement>('#model')!.value).toBe('glm-5.4');
+    const effort = container.querySelector<HTMLSelectElement>('#zaiReasoningEffort')!;
+    expect([...effort.options].map(option => option.value)).toEqual(['low', 'high', 'max']);
+    expect(effort.value).toBe('low');
+    await choose('zaiReasoningEffort', 'high');
+    expect(effort.value).toBe('high');
+  });
+
+  it('hides retired OpenRouter models that the catalog still returns', async () => {
+    const listed = 'tencent/hy4-flash';
+    const retired = [
+      'upstage/solar-mini4',
+      'openai/gpt-5-mini',
+      'openai/gpt-5-nano',
+      'google/gemini-2.5-pro',
+      'google/gemini-2.5-flash',
+      'unbiased/pareto-26.9',
+      'unbiased/pareto-26.10',
+      'nex-agi/nex-n2.5-pro',
+      'nex-agi/nex-n2.6',
+      'inclusionai/ling-3.2-flash:free',
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [listed, ...retired].map((id) => ({
+            id,
+            architecture: {
+              input_modalities: ['text'],
+              output_modalities: ['text'],
+            },
+            supported_parameters: ['tools'],
+          })),
+        }),
+      }),
+    );
+    await refreshCatalog(true);
+    await act(async () => root.render(<App />));
+    await button('設定');
+    await choose('chatProvider', 'openrouter');
+    const ids = [...container.querySelectorAll('.model-item .model-id')].map(
+      (entry) => entry.textContent,
+    );
+    expect(ids).toContain(listed);
+    for (const model of retired) {
+      expect(openrouterModels).not.toContain(model);
+      expect(ids).not.toContain(model);
+    }
+  });
+
   it('propagates released selectors and model-specific effort choices', async () => {
     vi.stubGlobal(
       'fetch',
@@ -175,6 +306,11 @@ describe('released model settings', () => {
       );
     for (const retired of ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'])
       expect(options()).not.toContain(retired);
+    await choose('chatProvider', 'plamo');
+    expect(container.querySelector<HTMLSelectElement>('#model')!.value).toBe(
+      'plamo-3.1-prime',
+    );
+    expect(options()).toContain('plamo-3.0-prime');
     await choose('chatProvider', 'deepseek');
     expect(container.querySelector<HTMLSelectElement>('#model')!.value).toBe(
       'deepseek-flash',
@@ -277,6 +413,23 @@ describe('released model settings', () => {
     expect(label?.textContent).toBe('deepseek-v4-1-flash-1017 (preview)');
   });
 
+  it('propagates Chat 0.77 GPT-6.3 Astra with Responses by default', async () => {
+    await refreshCatalog(true);
+    await act(async () => root.render(<App />));
+    await button('設定');
+    const options = () =>
+      [...container.querySelectorAll<HTMLOptionElement>('#model option')].map(
+        (option) => option.value,
+      );
+    expect(options()).toContain('gpt-6.3-astra');
+    await choose('model', 'gpt-6.3-astra');
+    expect(
+      container.querySelector<HTMLSelectElement>('#gpt5EndpointPreference')!
+        .value,
+    ).toBe('responses');
+    expect(container.textContent).toContain('GPT-6.3 Astra exposes low');
+  });
+
   it('shows Sarashina disabled and labels Claude Opus 5.5 effort correctly', async () => {
     await refreshCatalog(true);
     await act(async () => root.render(<App />));
@@ -338,6 +491,38 @@ describe('released model settings', () => {
     await choose('chatProvider', 'openai');
     expect(model.value).toBe('gpt-5.6-luna');
   });
+  it('loads Voxtral voices and displays Haruto for the Japanese catalog ID', async () => {
+    const model = 'mistralai/voxtral-mini-tts-3-0';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [{ id: model, supported_voices: ['voice_3133'] }],
+        }),
+      }),
+    );
+    await act(async () => root.render(<App />));
+    await button('設定');
+    await button('音声設定');
+    await choose('voiceEngine', 'openRouter');
+    const key = container.querySelector<HTMLInputElement>('#voiceApiKey')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(key, 'test-only-key');
+      key.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await choose('openRouterTtsModel', model);
+    const speaker =
+      container.querySelector<HTMLSelectElement>('#openRouterSpeaker')!;
+    expect(speaker.value).toBe('voice_3133');
+    expect(speaker.selectedOptions[0].label).toBe(
+      'Haruto (Japanese, voice_3133)',
+    );
+  });
+
   it('renders the new speech guidance in Japanese throughout the basic modal', async () => {
     await refreshCatalog(true);
     await act(async () => root.render(<App />));
@@ -372,7 +557,7 @@ describe('released model settings', () => {
     );
     await choose('voiceEngine', 'geminiTts');
     expect(container.textContent).toContain(
-      '非推奨・最短で2026-11-17に提供終了',
+      '非推奨・最短で2026-12-18に提供終了',
     );
     await choose('voiceEngine', 'fishAudio');
     expect(container.textContent).toContain('2026-12-31に提供終了');

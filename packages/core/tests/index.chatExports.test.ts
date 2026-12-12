@@ -10,10 +10,16 @@ import {
   MODEL_GOOGLE_GEMINI_4_NEON,
   MODEL_TENCENT_HY4_FLASH,
   MODEL_QWEN_QWEN_4_MAX,
+  MODEL_QWEN_QWEN_4_35B_A3B,
+  MODEL_MINIMAX_M4,
   MODEL_OPENAI_GPT_6_2_SOL,
   MODEL_OPENAI_GPT_6_2_ASTRA,
   MODEL_THINKINGMACHINES_INKLING_2_MINI,
+  MODEL_UPSTAGE_SOLAR_MINI_4_5,
+  MODEL_STEPFUN_STEP_5,
+  MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
   MODEL_META_MUSE_EMBER,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
   OPENROUTER_MODELS_WITHOUT_REASONING_BUDGET,
   MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   MODEL_NEX_AGI_NEX_N2_6,
@@ -66,6 +72,7 @@ import {
   MODEL_GPT_5_4_NANO,
   MODEL_GPT_5_4_PRO,
   MODEL_GEMINI_3_1_FLASH_LITE_PREVIEW,
+  MODEL_GLM_5_4,
   MODEL_GLM_5_3,
   MODEL_GLM_5_3_FLASH,
   MODEL_GLM_5_2,
@@ -111,6 +118,7 @@ import {
   MODEL_GOOGLE_GEMINI_3_7_FLASH,
   MODEL_GOOGLE_GEMINI_3_5_FLASH_LITE,
   MODEL_ZAI_GLM_5_2,
+  MODEL_ZAI_GLM_5_4,
   MODEL_ZAI_GLM_5_3,
   MODEL_ZAI_GLM_5_3_FLASH,
   MODEL_KWAIPILOT_KAT_CODER_AIR_V2_5,
@@ -212,6 +220,41 @@ import {
 
 describe('Core index chat re-exports', () => {
   it.each([
+    ['zai', MODEL_GLM_5_4, 'glm-5.4'],
+    ['openrouter', MODEL_ZAI_GLM_5_4, 'z-ai/glm-5.4'],
+  ] as const)(
+    'exports GLM-5.4 with image support on %s',
+    (provider, model, id) => {
+      expect(model).toBe(id);
+      expect(AITuberOnAirCore.getSupportedModels(provider)).toContain(model);
+      expect(
+        AITuberOnAirCore.getVisionSupportLevelForModel(provider, model),
+      ).toBe('supported');
+    },
+  );
+
+  it.each([
+    [MODEL_UPSTAGE_SOLAR_MINI_4_5, 'upstage/solar-mini-4-5', 'unsupported'],
+    [MODEL_STEPFUN_STEP_5, 'stepfun/step-5', 'supported'],
+    [
+      MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
+      'xiaomi/mimo-v2.6-flash-mopd',
+      'supported',
+    ],
+  ] as const)(
+    'exports %s with its OpenRouter image capability',
+    (model, id, vision) => {
+      expect(model).toBe(id);
+      expect(AITuberOnAirCore.getSupportedModels('openrouter')).toContain(
+        model,
+      );
+      expect(
+        AITuberOnAirCore.getVisionSupportLevelForModel('openrouter', model),
+      ).toBe(vision);
+    },
+  );
+
+  it.each([
     ['gemini', MODEL_GEMINI_4_CARBON],
     ['gemini', MODEL_GEMINI_4_HYDROGEN],
     ['gemini', MODEL_GEMINI_4_NEON],
@@ -244,15 +287,22 @@ describe('Core index chat re-exports', () => {
       'minimal',
     ],
     [
+      MODEL_META_MUSE_EMBER_1_1_FREE,
+      ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+      'minimal',
+    ],
+    [
       MODEL_THINKINGMACHINES_INKLING_2_SMALL,
       ['max', 'high', 'medium', 'low', 'minimal'],
       'minimal',
     ],
-    [MODEL_NEX_AGI_NEX_N2_6, ['high', 'medium'], 'medium'],
-    [MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE, [], undefined],
+    [MODEL_NEX_AGI_NEX_N2_6, ['high', 'medium'], 'medium', false],
+    [MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE, [], undefined, false],
     [MODEL_GOOGLE_GEMINI_4_NEON, ['xhigh', 'high', 'medium', 'low'], 'low'],
     [MODEL_TENCENT_HY4_FLASH, [], undefined],
     [MODEL_QWEN_QWEN_4_MAX, ['xhigh', 'high', 'low', 'none'], 'none'],
+    [MODEL_QWEN_QWEN_4_35B_A3B, ['xhigh', 'high', 'low', 'none'], 'none'],
+    [MODEL_MINIMAX_M4, ['max', 'xhigh', 'high', 'medium', 'low'], 'low'],
     [
       MODEL_OPENAI_GPT_6_2_SOL,
       ['max', 'xhigh', 'high', 'medium', 'low'],
@@ -270,10 +320,10 @@ describe('Core index chat re-exports', () => {
     ],
   ] as const)(
     'exposes %s image and reasoning capabilities through Core',
-    (model, efforts, defaultEffort) => {
-      expect(AITuberOnAirCore.getSupportedModels('openrouter')).toContain(
-        model,
-      );
+    (model, efforts, defaultEffort, listed: boolean = true) => {
+      expect(
+        AITuberOnAirCore.getSupportedModels('openrouter').includes(model),
+      ).toBe(listed);
       expect(
         AITuberOnAirCore.getVisionSupportLevelForModel('openrouter', model),
       ).toBe('supported');
@@ -613,8 +663,8 @@ describe('Core index chat re-exports', () => {
     expect(MODEL_PLAMO_3_0_PRIME).toBe('plamo-3.0-prime');
     expect(MODEL_PLAMO_2_2_PRIME).toBe('plamo-2.2-prime');
     expect(PLAMO_SUPPORTED_MODELS).toEqual([
-      MODEL_PLAMO_3_0_PRIME,
       MODEL_PLAMO_3_1_PRIME,
+      MODEL_PLAMO_3_0_PRIME,
     ]);
     expect(ENDPOINT_PLAMO_CHAT_COMPLETIONS_API).toBe(
       'https://api.platform.preferredai.jp/v1/chat/completions',

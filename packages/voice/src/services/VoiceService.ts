@@ -18,6 +18,7 @@ import type {
   GradiumModel,
   GradiumOutputFormat,
 } from '../engines/GradiumEngine.js';
+import type { AniwaffleModel } from '../engines/AniwaffleEngine.js';
 import type {
   InworldAudioEncoding,
   InworldModel,
@@ -149,11 +150,11 @@ export interface OpenAiVoiceServiceOptions extends VoiceServiceCommonOptions {
 
 export interface OpenRouterVoiceServiceOptions
   extends VoiceServiceCommonOptions {
-  /** Dedicated speech endpoint; MAI preview and ElevenLabs models are explicit opt-ins. */
+  /** Dedicated OpenRouter speech endpoint with explicit model selection. */
   engineType: 'openRouter';
   /** Required model selection; there is no automatic fallback. */
   openRouterModel: OpenRouterTtsModel;
-  /** Full speech endpoint or same-origin browser proxy URL. MAI PCM becomes WAV; ElevenLabs returns MP3. */
+  /** Full speech endpoint or same-origin browser proxy URL. */
   openRouterApiUrl?: string;
 }
 
@@ -317,13 +318,23 @@ export interface GradiumVoiceServiceOptions extends VoiceServiceCommonOptions {
   gradiumRewriteRules?: string;
 }
 
+export interface AniwaffleVoiceServiceOptions
+  extends VoiceServiceCommonOptions {
+  /** Engine type */
+  engineType: 'aniwaffle';
+  /** Custom Aniwaffle TTS endpoint URL */
+  aniwaffleApiUrl?: string;
+  /** Waffle model; omit for Waffle Mono, or use waffle:0.1-flash-preview or waffle:0.1-stereo-preview */
+  aniwaffleModel?: AniwaffleModel;
+}
+
 export interface GeminiTtsVoiceServiceOptions
   extends VoiceServiceCommonOptions {
   /** Engine type */
   engineType: 'geminiTts';
   /** Custom Gemini API endpoint URL */
   geminiTtsApiUrl?: string;
-  /** Gemini TTS model (default: gemini-3.8-flash-tts). Legacy 3.1/2.5 previews have earliest shutdown on 2026-11-17. */
+  /** Gemini TTS model (default: gemini-3.8-flash-tts). The earliest possible shutdown date for the 3.1/2.5 previews is 2026-12-18. */
   geminiTtsModel?: GeminiTtsModel;
   /** Gemini preview TTS language code (default: ja-JP; 3.8 auto-detects) */
   geminiTtsLanguageCode?: string;
@@ -527,6 +538,7 @@ export type VoiceServiceOptions =
   | DeepgramVoiceServiceOptions
   | InworldVoiceServiceOptions
   | GradiumVoiceServiceOptions
+  | AniwaffleVoiceServiceOptions
   | GeminiTtsVoiceServiceOptions
   | OpenAiCompatibleVoiceServiceOptions
   | AivisSpeechVoiceServiceOptions
@@ -575,6 +587,9 @@ export type InworldVoiceServiceOptionsUpdate = Partial<
 export type GradiumVoiceServiceOptionsUpdate = Partial<
   Omit<GradiumVoiceServiceOptions, 'engineType'>
 >;
+export type AniwaffleVoiceServiceOptionsUpdate = Partial<
+  Omit<AniwaffleVoiceServiceOptions, 'engineType'>
+>;
 export type GeminiTtsVoiceServiceOptionsUpdate = Partial<
   Omit<GeminiTtsVoiceServiceOptions, 'engineType'>
 >;
@@ -613,6 +628,7 @@ export type VoiceServiceOptionsUpdate =
   | DeepgramVoiceServiceOptionsUpdate
   | InworldVoiceServiceOptionsUpdate
   | GradiumVoiceServiceOptionsUpdate
+  | AniwaffleVoiceServiceOptionsUpdate
   | GeminiTtsVoiceServiceOptionsUpdate
   | OpenAiCompatibleVoiceServiceOptionsUpdate
   | AivisSpeechVoiceServiceOptionsUpdate

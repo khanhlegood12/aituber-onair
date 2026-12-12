@@ -1,8 +1,30 @@
 # PNGTuber Chat
 
-### Chat 0.73.0 and Voice 0.31.0
+### Chat 0.77.0 and Voice 0.34.0
 
-Core 0.26.33 uses published Chat 0.73.0 and Voice 0.31.0.
+Core 0.26.39 uses Chat 0.77.0 and Voice 0.34.0. OpenAI chat supports
+`gpt-6.3-astra` with text and image input, streaming, and tool calls; it uses
+the Responses API and `low` reasoning by default. OpenRouter chat supports
+`meta/muse-ember-1.1:free`, a rate-limited free model with image input.
+
+For OpenRouter speech, select AssemblyAI TTS 1.1
+(`assemblyai/assemblyai-tts-1-1`) and choose a voice from its catalog. Any
+voice can speak the model's 25 supported languages; audio is MP3. Fish Audio's
+Model selector adds S3 Pro (`s3-pro`); `s2-pro` remains the default.
+
+### Chat 0.74.0 and Voice 0.32.0
+
+Core 0.26.35 uses Chat 0.74.0 and Voice 0.32.0. OpenRouter chat supports three
+more models with streaming and tools. Solar Mini 4.5 (`upstage/solar-mini-4-5`)
+accepts text. Step 5 (`stepfun/step-5`) and MiMo V2.6 Flash MOPD
+(`xiaomi/mimo-v2.6-flash-mopd`) also accept images. PLaMo defaults to
+`plamo-3.1-prime`. For saved OpenRouter IDs, see the [migration table](https://github.com/shinshin86/aituber-onair/blob/main/packages/chat/README.md#retired-openrouter-models).
+
+For OpenRouter speech, select Voxtral TTS 3 (`mistralai/voxtral-mini-tts-3-0`)
+and choose Haruto (`voice_3133`) from its voice catalog for Japanese MP3 audio.
+
+### Gemini 4 Neon and earlier model updates
+
 Gemini 4 Neon is an explicit, paid, image-capable option with streaming and
 tools on two routes. Native Gemini (`gemini-4-neon`, `MODEL_GEMINI_4_NEON`)
 exposes `low` (package default), `medium`, and `high`; OpenRouter
@@ -58,11 +80,8 @@ the provider default:
 | --- | --- |
 | `meta/muse-ember` | max, xhigh, high, medium, low, minimal (`minimal`) |
 | `thinkingmachines/inkling-2-small` | max, high, medium, low, minimal (`minimal`) |
-| `nex-agi/nex-n2.6` | high, medium (`medium`); thinking cannot be disabled |
-| `inclusionai/ling-3.2-flash:free` | No effort selector; provider default |
 
-These routes expose no reasoning token-budget control. Ling uses its exact
-`:free` ID and retains `includeReasoning` display control. Audio, video, and
+These routes expose no reasoning token-budget control. Audio, video, and
 file inputs are not added. See the [Chat documentation](../../../chat/README.md).
 
 Claude Fable 5.2
@@ -95,7 +114,7 @@ Providers whose APIs must not be called directly from this browser example are
 shown disabled: currently Sakana AI and Sarashina. Sarashina API keys must stay
 on a protected backend; use a Node/backend integration.
 
-Core 0.26.33 uses published Chat 0.73.0 and Voice 0.31.0. Select
+Core 0.26.35 uses published Chat 0.74.0 and Voice 0.32.0. Select
 `deepseek-flash` for DeepSeek-V4.1-Flash-1017; this rolling API ID follows
 provider updates. Fish Audio's Model selector includes `drama-3` and
 `drama-3-preview` for one-shot, single-speaker speech. The preview may change;
@@ -153,7 +172,7 @@ calling requires non-thinking mode.
 - `gpt-5.5-pro` is intentionally omitted because OpenAI documents it as
   non-streaming, while this example uses the standard streaming chat flow
 - For `openrouter`, search the live model catalog in Settings and review published pricing before selecting a model.
-- Use TTS engines: `openai`, `geminiTts`, `openaiCompatible`, `voicevox`, `voicepeak`, `aivisSpeech`, `aivisCloud`, `minimax`, `xai`, `unrealSpeech`, `elevenLabs`, `fishAudio`, `cartesia`, `inworld`, `gradium`, `piperPlus`, `webSpeech`, `none`
+- Use TTS engines: `openai`, `geminiTts`, `openaiCompatible`, `voicevox`, `voicepeak`, `aivisSpeech`, `aivisCloud`, `minimax`, `xai`, `unrealSpeech`, `elevenLabs`, `fishAudio`, `cartesia`, `inworld`, `gradium`, `aniwaffle`, `piperPlus`, `webSpeech`, `none`
 - `geminiTts` defaults to `gemini-3.8-flash-tts` and exposes 30 prebuilt voices plus style/audio-tag prompt input
 - Fetch and select speaker lists dynamically:
   - `voicevox` / `aivisSpeech`: from `/speakers`
@@ -526,6 +545,12 @@ Chat 0.64.0 adds the OpenRouter public preview Mistral Large 4
 reasoning defaults to `none` for responsive chat. The model selected when
 switching to OpenRouter is unchanged.
 
+For Aniwaffle, select **Aniwaffle**, enter your workspace API key, and choose
+a built-in voice (Maki by default). Use **話者一覧を取得** to load the
+voices available to your workspace. Waffle Mono 0.1 Preview is the default
+model. Mono Flash and Stereo previews are also selectable. See the
+[Aniwaffle model guide](https://aniwaffle.com/docs/models).
+
 Chat 0.63.0 adds Claude Haiku 5.5 at the end of the Claude model list; the
 model selected when switching to Claude is unchanged. Claude requests now use
 `low` effort for faster replies.
@@ -571,7 +596,7 @@ exceed a model's limits; this sample does not modify the public SDK registry.
 
 New OpenAI chat settings use `gpt-5.6-luna`. New or blank Gemini TTS settings
 use `gemini-3.8-flash-tts`; explicit saved legacy models still load. Legacy
-3.1/2.5 TTS models have earliest shutdown on 2026-11-17. Cartesia defaults to
+3.1/2.5 TTS models have earliest shutdown on [2026-12-18](https://aistudio.google.com/docs/deprecations). Cartesia defaults to
 `sonic-3.6`, with `sonic-3.5` still selectable.
 
 OpenAI speech settings filter nine or thirteen voices by model and reset an
@@ -591,7 +616,7 @@ Deepgram offers Haley (English) and Ayumi, Hayato, Nozomi, and Sayaka (Japanese)
 
 ### Sarashina and reasoning defaults
 
-This example uses Core 0.26.33 with Chat 0.73.0 and Voice 0.31.0. Sarashina is
+This example uses Core 0.26.35 with Chat 0.74.0 and Voice 0.32.0. Sarashina is
 shown but disabled for new browser selections, like Sakana AI. Saved provider,
 model and key values remain intact. The backend provider offers text-only
 `sarashina3-nano` (default), `sarashina3-mini`, and `sarashina3.2-mini-thinking`;

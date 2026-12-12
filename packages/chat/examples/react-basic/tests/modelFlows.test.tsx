@@ -92,6 +92,7 @@ const modelCases = [
     ],
     ['Claude Opus 5.5', 'anthropic/claude-opus-5.5', mandatoryEfforts, 'low'],
     ['Grok 4.7', 'x-ai/grok-4.7', ['low', 'medium', 'high', 'xhigh'], 'low'],
+    ['GLM-5.4 (OpenRouter)', 'z-ai/glm-5.4', ['max', 'high', 'low'], 'low'],
     [
       'GLM-5.3 FlashX (OpenRouter)',
       'z-ai/glm-5.3-flashx',
@@ -101,12 +102,6 @@ const modelCases = [
     [
       'Solar Pro 4',
       'upstage/solar-pro4',
-      ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
-      'none',
-    ],
-    [
-      'Solar Mini4',
-      'upstage/solar-mini4',
       ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
       'none',
     ],
@@ -141,12 +136,6 @@ const modelCases = [
       'low',
     ],
     [
-      'Nex N2.5 Pro',
-      'nex-agi/nex-n2.5-pro',
-      ['none', 'medium', 'high'],
-      'none',
-    ],
-    [
       'Gemini 4 Argon (OpenRouter)',
       'google/gemini-4-argon',
       ['high', 'medium', 'low'],
@@ -171,12 +160,17 @@ const modelCases = [
       'minimal',
     ],
     [
+      'Muse Ember 1.1 (Free, OpenRouter)',
+      'meta/muse-ember-1.1:free',
+      ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+      'minimal',
+    ],
+    [
       'Inkling 2 Small (OpenRouter)',
       'thinkingmachines/inkling-2-small',
       ['max', 'high', 'medium', 'low', 'minimal'],
       'minimal',
     ],
-    ['Nex N2.6 (OpenRouter)', 'nex-agi/nex-n2.6', ['high', 'medium'], 'medium'],
     [
       'Gemini 4 Neon (OpenRouter)',
       'google/gemini-4-neon',
@@ -184,6 +178,12 @@ const modelCases = [
       'low',
     ],
     ['Qwen4 Max', 'qwen/qwen4-max', ['xhigh', 'high', 'low', 'none'], 'none'],
+    [
+      'Step 5',
+      'stepfun/step-5',
+      ['max', 'xhigh', 'high', 'medium', 'low'],
+      'low',
+    ],
     [
       'GPT-6.2 Sol (OpenRouter)',
       'openai/gpt-6.2-sol',
@@ -259,6 +259,15 @@ const modelCases = [
     efforts: ['low', 'high', 'max'],
     initialEffort: 'low',
   },
+  {
+    provider: 'Z.ai',
+    label: 'GLM-5.4',
+    model: 'glm-5.4',
+    endpoint: ZAI,
+    control: '#zai-reasoning-effort',
+    efforts: ['low', 'high', 'max'],
+    initialEffort: 'low',
+  },
   ...remainingOpenRouterReasoningProfiles.map(
     ({ model, efforts, defaultEffort }) => ({
       provider: 'OpenRouter',
@@ -273,6 +282,15 @@ const modelCases = [
       initialEffort: defaultEffort,
     }),
   ),
+  {
+    provider: 'OpenAI',
+    label: 'GPT-6.3 Astra',
+    model: 'gpt-6.3-astra',
+    endpoint: OPENAI_RESPONSES,
+    control: '#reasoning-effort',
+    efforts: mandatoryEfforts,
+    initialEffort: 'low',
+  },
   ...['Sol', 'Astra'].map((name) => ({
     provider: 'OpenAI',
     label: `GPT-6.2 ${name}`,
@@ -282,6 +300,24 @@ const modelCases = [
     efforts: ['low', 'medium'],
     initialEffort: 'low',
   })),
+  {
+    provider: 'OpenRouter',
+    label: 'Qwen4 35B A3B (OpenRouter)',
+    model: 'qwen/qwen4-35b-a3b',
+    endpoint: OPENROUTER,
+    control: '#openrouter-reasoning-effort',
+    efforts: ['xhigh', 'high', 'low', 'none'],
+    initialEffort: 'none',
+  },
+  {
+    provider: 'OpenRouter',
+    label: 'MiniMax M4 (OpenRouter)',
+    model: 'minimax/minimax-m4',
+    endpoint: OPENROUTER,
+    control: '#openrouter-reasoning-effort',
+    efforts: ['max', 'xhigh', 'high', 'medium', 'low'],
+    initialEffort: 'low',
+  },
 ];
 
 type ModelCase = (typeof modelCases)[number];
@@ -478,6 +514,15 @@ describe('React sample model-to-transport flows (mock network only)', () => {
           'Neon reasoning history is used for continuity on this route',
         );
       }
+      if (model.model === 'minimax/minimax-m4') {
+        const reasoning = element<HTMLInputElement>(
+          '#openrouter-include-reasoning',
+        );
+        expect(reasoning.disabled).toBe(true);
+        expect(container.textContent).toContain(
+          'marks the MiniMax provider as provisional',
+        );
+      }
       expect([...effort.options].map((option) => option.value)).toEqual(
         model.efforts,
       );
@@ -486,7 +531,7 @@ describe('React sample model-to-transport flows (mock network only)', () => {
       await change('#api-key', FAKE_KEY);
       expect(element<HTMLInputElement>('#image-upload').disabled).toBe(
         [
-          'upstage/solar-mini4',
+          'upstage/solar-mini-4-5',
           'upstage/solar-pro4',
           'inception/mercury-3',
         ].includes(model.model),
@@ -612,6 +657,30 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     },
   );
 
+  it('selects each MiMo Flash variant with its own ID and omits inherited reasoning controls', async () => {
+    await chooseButton('.provider-item', 'OpenRouter');
+    await chooseButton('.model-item', 'Kimi K2.6 (OpenRouter)');
+    await change('#api-key', FAKE_KEY);
+    await change('#openrouter-reasoning-effort', 'high');
+    await change('#openrouter-reasoning-max-tokens', '512');
+    for (const [label, model] of [
+      ['MiMo V2.6 Flash MOPD', 'xiaomi/mimo-v2.6-flash-mopd'],
+      ['MiMo V2.6 Flash', 'xiaomi/mimo-v2.6-flash'],
+    ]) {
+      await chooseButton('.model-item', label);
+      expect(
+        container.querySelector('#openrouter-reasoning-effort'),
+      ).toBeNull();
+      expect(
+        container.querySelector('#openrouter-reasoning-max-tokens'),
+      ).toBeNull();
+      expect(element<HTMLInputElement>('#image-upload').disabled).toBe(false);
+      await completeReply(OPENROUTER);
+      expect(requests.at(-1)!.body).toMatchObject({ model, stream: true });
+      expect(requests.at(-1)!.body.reasoning).toEqual({ exclude: true });
+    }
+  });
+
   it('uses Hy4 Flash without borrowing the base Hy4 effort or image metadata for near matches', async () => {
     await chooseButton('.provider-item', 'OpenRouter');
     await chooseButton('.model-item', 'Hy4');
@@ -689,9 +758,9 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     expect(container.querySelectorAll('.message.assistant')).toHaveLength(2);
   });
 
-  it('Ling 3.2 Flash Free streams repeated replies and recovers from HTTP errors without unsupported settings', async () => {
+  it('Ling 3.0 Flash VL streams repeated replies and recovers from HTTP errors without unsupported settings', async () => {
     await chooseButton('.provider-item', 'OpenRouter');
-    await chooseButton('.model-item', 'Ling 3.2 Flash Free (OpenRouter)');
+    await chooseButton('.model-item', 'Ling 3.0 Flash VL');
     await change('#api-key', FAKE_KEY);
     expect(container.querySelector('#openrouter-reasoning-effort')).toBeNull();
     expect(
@@ -725,7 +794,7 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     expect(requests).toHaveLength(3);
     for (const { url, body } of requests) {
       expect(url).toBe(OPENROUTER);
-      expect(body.model).toBe('inclusionai/ling-3.2-flash:free');
+      expect(body.model).toBe('inclusionai/ling-3.0-flash-vl');
       expect(body.stream).toBe(true);
       expect(body.reasoning).toEqual({ exclude: true });
       expect(body.reasoning_effort).toBeUndefined();
@@ -739,73 +808,19 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     expect(container.querySelectorAll('.message.assistant')).toHaveLength(2);
   });
 
-  it('Pareto 26.9 streams repeated replies and recovers from HTTP errors without unsupported settings', async () => {
-    await chooseButton('.provider-item', 'OpenRouter');
-    await chooseButton('.model-item', 'Pareto 26.9');
-    await change('#api-key', FAKE_KEY);
-    expect(container.querySelector('#openrouter-reasoning-effort')).toBeNull();
-    expect(
-      container.querySelector('#openrouter-reasoning-max-tokens'),
-    ).toBeNull();
-    expect(element<HTMLInputElement>('#image-upload').disabled).toBe(false);
-    pending.push({
-      endpoint: OPENROUTER,
-      response: new Response('{"error":{"message":"Mock rate limit"}}', {
-        status: 429,
-        statusText: 'Too Many Requests',
-      }),
-    });
-    await send('Rejected prompt');
-    expect(element('.error-message').textContent).toContain('429');
-    expect(container.querySelectorAll('.message.assistant')).toHaveLength(0);
-    expect(element<HTMLInputElement>('.chat-input').disabled).toBe(false);
-
-    const stream = streamResponse(OPENROUTER);
-    await send('Retry prompt');
-    await stream.text('こんにちは ');
-    expect(element('.assistant .message-text').textContent).toBe('こんにちは ');
-    expect(container.querySelector('.streaming-indicator')).not.toBeNull();
-    await stream.text('world');
-    await stream.finish();
-    expect(container.querySelector('.error-message')).toBeNull();
-    expect(element('.assistant .message-text').textContent).toBe(
-      'こんにちは world',
-    );
-    await completeReply(OPENROUTER, 'Again', 'Second reply');
-    expect(requests).toHaveLength(3);
-    for (const { url, body } of requests) {
-      expect(url).toBe(OPENROUTER);
-      expect(body.model).toBe('unbiased/pareto-26.9');
-      expect(body.stream).toBe(true);
-      expect(body.reasoning).toBeUndefined();
-      expect(body.reasoning_effort).toBeUndefined();
-    }
-    expect(requests[2].body.messages).toEqual([
-      { role: 'user', content: 'Rejected prompt' },
-      { role: 'user', content: 'Retry prompt' },
-      { role: 'assistant', content: 'こんにちは world' },
-      { role: 'user', content: 'Again' },
-    ]);
-    expect(container.querySelectorAll('.message.assistant')).toHaveLength(2);
-  });
-
-  it('switches to stable Pareto without leaking inherited reasoning settings', async () => {
+  it('restores reasoning controls after switching away from Ling 3.0 Flash VL', async () => {
     await selectModel(modelCases[2]);
     await change('#api-key', FAKE_KEY);
     await change('#openrouter-reasoning-effort', 'high');
     await change('#openrouter-reasoning-max-tokens', '1024');
-    for (const [label, model] of [['Pareto 26.9', 'unbiased/pareto-26.9']]) {
-      await chooseButton('.model-item', label);
-      expect(
-        container.querySelector('#openrouter-reasoning-effort'),
-      ).toBeNull();
-      expect(
-        container.querySelector('#openrouter-reasoning-max-tokens'),
-      ).toBeNull();
-      await completeReply(OPENROUTER);
-      expect(requests.at(-1)!.body.model).toBe(model);
-      expect(requests.at(-1)!.body.reasoning).toBeUndefined();
-    }
+    await chooseButton('.model-item', 'Ling 3.0 Flash VL');
+    expect(container.querySelector('#openrouter-reasoning-effort')).toBeNull();
+    expect(
+      container.querySelector('#openrouter-reasoning-max-tokens'),
+    ).toBeNull();
+    await completeReply(OPENROUTER);
+    expect(requests.at(-1)!.body.model).toBe('inclusionai/ling-3.0-flash-vl');
+    expect(requests.at(-1)!.body.reasoning).toEqual({ exclude: true });
     await chooseButton('.model-item', 'GPT-6.1 Sol');
     expect(
       element<HTMLSelectElement>('#openrouter-reasoning-effort').value,
@@ -820,59 +835,12 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     });
   });
 
-  it('Pareto 26.9 streams repeated replies and recovers from HTTP errors without unsupported settings', async () => {
-    await chooseButton('.provider-item', 'OpenRouter');
-    await chooseButton('.model-item', 'Pareto 26.9');
-    await change('#api-key', FAKE_KEY);
-    expect(container.querySelector('#openrouter-reasoning-effort')).toBeNull();
-    expect(
-      container.querySelector('#openrouter-reasoning-max-tokens'),
-    ).toBeNull();
-    expect(element<HTMLInputElement>('#image-upload').disabled).toBe(false);
-    pending.push({
-      endpoint: OPENROUTER,
-      response: new Response('{"error":{"message":"Mock rate limit"}}', {
-        status: 429,
-        statusText: 'Too Many Requests',
-      }),
-    });
-    await send('Rejected prompt');
-    expect(element('.error-message').textContent).toContain('429');
-    expect(container.querySelectorAll('.message.assistant')).toHaveLength(0);
-    expect(element<HTMLInputElement>('.chat-input').disabled).toBe(false);
-
-    const stream = streamResponse(OPENROUTER);
-    await send('Retry prompt');
-    await stream.text('こんにちは ');
-    expect(element('.assistant .message-text').textContent).toBe('こんにちは ');
-    expect(container.querySelector('.streaming-indicator')).not.toBeNull();
-    await stream.text('world');
-    await stream.finish();
-    expect(container.querySelector('.error-message')).toBeNull();
-    expect(element('.assistant .message-text').textContent).toBe(
-      'こんにちは world',
-    );
-    await completeReply(OPENROUTER, 'Again', 'Second reply');
-    expect(requests).toHaveLength(3);
-    for (const { url, body } of requests) {
-      expect(url).toBe(OPENROUTER);
-      expect(body.model).toBe('unbiased/pareto-26.9');
-      expect(body.stream).toBe(true);
-      expect(body.reasoning).toBeUndefined();
-      expect(body.reasoning_effort).toBeUndefined();
-    }
-    expect(requests[2].body.messages).toEqual([
-      { role: 'user', content: 'Rejected prompt' },
-      { role: 'user', content: 'Retry prompt' },
-      { role: 'assistant', content: 'こんにちは world' },
-      { role: 'user', content: 'Again' },
-    ]);
-    expect(container.querySelectorAll('.message.assistant')).toHaveLength(2);
-  });
-
-  it.each(['Solar Mini4', 'Solar Pro 4'])(
+  it.each([
+    ['Solar Mini 4.5', 'low'],
+    ['Solar Pro 4', 'minimal'],
+  ])(
     'keeps %s effort selectable without inheriting a reasoning budget',
-    async (label) => {
+    async (label, effort) => {
       await selectModel(modelCases[2]);
       await change('#api-key', FAKE_KEY);
       await change('#openrouter-reasoning-max-tokens', '1024');
@@ -880,10 +848,10 @@ describe('React sample model-to-transport flows (mock network only)', () => {
       expect(
         container.querySelector('#openrouter-reasoning-max-tokens'),
       ).toBeNull();
-      await change('#openrouter-reasoning-effort', 'minimal');
+      await change('#openrouter-reasoning-effort', effort);
       await completeReply(OPENROUTER);
       expect(requests[0].body.reasoning).toEqual({
-        effort: 'minimal',
+        effort,
         exclude: true,
       });
       expect(element<HTMLInputElement>('#image-upload').disabled).toBe(true);
@@ -963,6 +931,41 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     expect(requests[1].body.reasoning_effort).toBe('max');
     expect(requests[1].body.reasoning).toBeUndefined();
     expect(requests[1].body.messages).toBeDefined();
+  });
+
+  it('replays preserved GLM-5.4 thinking only on the same route', async () => {
+    await chooseButton('.provider-item', 'Z.ai');
+    await chooseButton('.model-item', 'GLM-5.4');
+    await change('#api-key', FAKE_KEY);
+    await click('#zai-clear-thinking');
+    const delta = {
+      reasoning_content: 'context for next turn',
+      content: 'Hello',
+    };
+    pending.push({
+      endpoint: ZAI,
+      response: new Response(
+        'data: ' +
+          JSON.stringify({ choices: [{ delta }] }) +
+          '\n\ndata: [DONE]\n\n',
+      ),
+    });
+    await send('First turn');
+    expect(element('.message.assistant .message-text').textContent).toBe(
+      'Hello',
+    );
+    await completeReply(ZAI);
+    expect(requests[1].body.thinking.clear_thinking).toBe(false);
+    expect(requests[1].body.messages[1]).toEqual({
+      role: 'assistant',
+      ...delta,
+    });
+    await chooseButton('.model-item', 'GLM-5.3 FlashX');
+    await completeReply(ZAI);
+    expect(requests[2].body.messages[1]).toEqual({
+      role: 'assistant',
+      content: 'Hello',
+    });
   });
 
   it('normalizes unsupported effort when switching models and keeps provider payloads separate', async () => {
@@ -1116,7 +1119,7 @@ describe('React sample model-to-transport flows (mock network only)', () => {
     modelCases.filter(
       (model) =>
         ![
-          'upstage/solar-mini4',
+          'upstage/solar-mini-4-5',
           'upstage/solar-pro4',
           'inception/mercury-3',
         ].includes(model.model),

@@ -60,6 +60,65 @@ async function choose(id: string, value: string) {
 }
 
 describe('OpenRouter TTS settings', () => {
+  it('loads Aniwaffle defaults and saves a fetched workspace voice', async () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        tts: { engine: 'aniwaffle' },
+      }),
+    );
+    await act(async () => root.render(<Harness />));
+
+    expect(select('tts-engine').value).toBe('aniwaffle');
+    expect(select('tts-aniwaffle-model').value).toBe('waffle:0.1-preview');
+    expect(optionValues('tts-aniwaffle-model')).toEqual([
+      'waffle:0.1-preview',
+      'waffle:0.1-flash-preview',
+      'waffle:0.1-stereo-preview',
+    ]);
+    expect(select('tts-aniwaffle-speaker').value).toBe('builtin_voice_051');
+    const load = () =>
+      Array.from(container.querySelectorAll('button')).find(
+        (button) => button.textContent === '話者一覧を取得',
+      )!;
+    expect(load().disabled).toBe(true);
+
+    const key = container.querySelector<HTMLInputElement>(
+      '#tts-aniwaffle-apikey',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(key, 'test-only-key');
+      key.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(load().disabled).toBe(false);
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        voices: [{ id: 'workspace-voice', name: 'Workspace voice' }],
+      }),
+    });
+    await act(async () => load().click());
+
+    const request = fetchMock.mock.calls.find(
+      ([url]) => url === 'https://aniwaffle.com/v1/voices',
+    );
+    expect(request?.[1]).toMatchObject({
+      method: 'GET',
+      headers: { Authorization: 'Bearer test-only-key' },
+    });
+    expect(optionValues('tts-aniwaffle-speaker')).toContain('workspace-voice');
+    await choose('tts-aniwaffle-speaker', 'workspace-voice');
+    await choose('tts-aniwaffle-model', 'waffle:0.1-stereo-preview');
+    expect(saved()).toMatchObject({
+      aniwaffleModel: 'waffle:0.1-stereo-preview',
+      speaker: 'workspace-voice',
+      aniwaffleApiKey: 'test-only-key',
+    });
+  });
+
   it.each([
     ['openai', 'gpt-5'],
     ['openai', 'gpt-5-mini'],
@@ -122,7 +181,7 @@ describe('OpenRouter TTS settings', () => {
     expect(container.textContent).toContain('後継モデルにはRealtime APIが必要');
     await choose('tts-engine', 'geminiTts');
     expect(select('tts-gemini-model').textContent).toContain(
-      '非推奨・最短で2026-11-17に提供終了',
+      '非推奨・最短で2026-12-18に提供終了',
     );
     await choose('tts-engine', 'fishAudio');
     expect(select('tts-fish-audio-model').textContent).toContain(
@@ -131,6 +190,9 @@ describe('OpenRouter TTS settings', () => {
     expect(select('tts-fish-audio-model').textContent).toContain(
       '無料期間は2026-11-30まで・SLAなし',
     );
+    expect(
+      Array.from(select('tts-fish-audio-model').options, (o) => o.value),
+    ).toContain('s3-pro');
     await choose('tts-engine', 'gradium');
     expect(select('tts-gradium-model').textContent).toContain(
       '現在はdefaultの別名・今後のベータ版を利用',
@@ -174,6 +236,66 @@ describe('OpenRouter TTS settings', () => {
     expect(saved().openRouterModel).toBe('elevenlabs/eleven-v4');
     expect(saved().speaker).toBe('new-provider-voice');
   });
+  it('labels the Voxtral Japanese voice from the selected model catalog', async () => {
+    const voxtral = 'mistralai/voxtral-mini-tts-3-0';
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [
+          { id: voxtral, supported_voices: ['en_paul_neutral', 'voice_3133'] },
+          { id: PRO, supported_voices: ['voice_3133'] },
+        ],
+      }),
+    });
+    await act(async () => root.render(<Harness />));
+    await choose('tts-openrouter-model', voxtral);
+    const voices = select('tts-openrouter-speaker');
+    expect(Array.from(voices.options, (option) => option.value)).toEqual([
+      '',
+      'en_paul_neutral',
+      'voice_3133',
+    ]);
+    await choose('tts-openrouter-speaker', 'voice_3133');
+    expect(voices.selectedOptions[0].label).toBe(
+      'Haruto (Japanese, voice_3133)',
+    );
+    expect(saved()).toMatchObject({
+      openRouterModel: voxtral,
+      speaker: 'voice_3133',
+    });
+    await choose('tts-openrouter-model', PRO);
+    expect(voices.textContent).not.toContain('Haruto');
+  });
+
+  it('lists AssemblyAI TTS 1.1 voices from its own catalog', async () => {
+    const assemblyai = 'assemblyai/assemblyai-tts-1-1';
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: [
+          {
+            id: assemblyai,
+            supported_voices: ['aai-antonioluis', 'aai-kanon'],
+          },
+          { id: PRO, supported_voices: ['aai-other'] },
+        ],
+      }),
+    });
+    await act(async () => root.render(<Harness />));
+    await choose('tts-openrouter-model', assemblyai);
+    const voices = select('tts-openrouter-speaker');
+    expect(Array.from(voices.options, (option) => option.value)).toEqual([
+      '',
+      'aai-antonioluis',
+      'aai-kanon',
+    ]);
+    await choose('tts-openrouter-speaker', 'aai-kanon');
+    expect(saved()).toMatchObject({
+      openRouterModel: assemblyai,
+      speaker: 'aai-kanon',
+    });
+  });
+
   it('lists Qwen3 TTS presets and preselects ono_anna for Japanese', async () => {
     const qwen = 'qwen/qwen3-tts-1.7b';
     fetchMock.mockResolvedValue({

@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   ChatServiceFactory,
   MODEL_MISTRAL_ZAI_GLM_5_3_FLASH,
+  MODEL_GLM_5_4,
   normalizeMistralReasoningEffort,
   OPENROUTER_MODELS_WITHOUT_REASONING_BUDGET,
   ChatService,
@@ -614,8 +615,11 @@ function App() {
                       isStreaming: false,
                       assistantMessage: completion?.assistant_message,
                       assistantRoute:
+                        (provider === 'zai' &&
+                          selectedModel === MODEL_GLM_5_4) ||
                         selectedModel === 'gemini-4-neon' ||
-                        selectedModel === 'google/gemini-4-neon'
+                        selectedModel === 'google/gemini-4-neon' ||
+                        selectedModel === 'minimax/minimax-m4'
                           ? `${provider}/${selectedModel}`
                           : undefined,
                     }

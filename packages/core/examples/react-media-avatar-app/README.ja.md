@@ -1,8 +1,30 @@
 # Media Avatar Chat
 
-### Chat 0.73.0・Voice 0.31.0
+### Chat 0.77.0・Voice 0.34.0
 
-Core 0.26.33は公開済みのChat 0.73.0とVoice 0.31.0を利用します。
+Core 0.26.39 は Chat 0.77.0 と Voice 0.34.0 を使います。OpenAI では `gpt-6.3-astra` を使えます。テキスト・画像入力、ストリーミング、ツール呼び出しに対応し、既定では Responses API と推論 `low` を使います。OpenRouter では、画像入力に対応する利用上限付きの無料モデル `meta/muse-ember-1.1:free` を使えます。
+
+OpenRouter の音声設定で AssemblyAI TTS 1.1（`assemblyai/assemblyai-tts-1-1`）を選び、モデル別の一覧から音声を選びます。どの音声でもこのモデルが対応する25言語を話せます。出力形式は MP3 です。Fish Audio の Model 欄には S3 Pro（`s3-pro`）を追加しました。既定値は `s2-pro` のままです。
+
+### Chat 0.74.0・Voice 0.32.0
+
+Core 0.26.35 は Chat 0.74.0 と Voice 0.32.0 を使います。OpenRouter では、ストリーミングとツール呼び出しに対応するモデルが3つ増えました。
+Solar Mini 4.5（`upstage/solar-mini-4-5`）はテキスト入力に、Step 5（`stepfun/step-5`）と MiMo V2.6 Flash MOPD（`xiaomi/mimo-v2.6-flash-mopd`）は画像入力にも対応します。
+PLaMo の既定モデルは `plamo-3.1-prime` です。保存済みの OpenRouter モデルの移行先は[移行表](https://github.com/shinshin86/aituber-onair/blob/main/packages/chat/README.ja.md#openrouter-の廃止モデル)で確認できます。
+
+OpenRouter の音声設定で Voxtral TTS 3（`mistralai/voxtral-mini-tts-3-0`）を選ぶと、モデル別の音声一覧から日本語音声の Haruto（`voice_3133`）を選べます。出力形式は MP3 です。
+
+Gemini 3.1・2.5 系の TTS プレビューは最短で2026年12月18日に提供終了予定です。[Gemini の提供終了予定](https://aistudio.google.com/docs/deprecations)。
+
+## Aniwaffle TTS
+
+**Aniwaffle** を選び、ワークスペースの API キーを入力して、組み込み音声を選びます。
+既定の音声は茉希（Maki）です。**話者一覧を取得**を押すと、ワークスペースで使える音声を選べます。
+既定のモデルは Waffle Mono 0.1 Preview です。Mono Flash と Stereo のプレビュー版も選べます。
+[モデルの詳細](https://aniwaffle.com/docs/models)
+
+## Gemini 4 Neon までのモデル更新
+
 Gemini 4 Neonは画像入力・ストリーミング・ツールに対応する有料の明示選択肢で、2つの経路で使えます。
 Gemini公式（`gemini-4-neon`、`MODEL_GEMINI_4_NEON`）は`low`（パッケージの初期値）・`medium`・`high`、
 OpenRouter（`google/gemini-4-neon`、`MODEL_GOOGLE_GEMINI_4_NEON`）はこれに加えて`xhigh`を選べます。
@@ -47,11 +69,8 @@ long decodeと自動継続生成は実装していません。
 | --- | --- |
 | `meta/muse-ember` | max, xhigh, high, medium, low, minimal（`minimal`） |
 | `thinkingmachines/inkling-2-small` | max, high, medium, low, minimal（`minimal`） |
-| `nex-agi/nex-n2.6` | high, medium（`medium`）。思考は無効化できません |
-| `inclusionai/ling-3.2-flash:free` | 推論レベルの選択なし。プロバイダー既定を使用 |
 
-これらのモデルに推論トークン予算は設定できません。Lingは`:free`付きの正確なIDを使い、
-`includeReasoning`による表示設定は維持します。音声・動画・ファイル入力は追加していません。
+これらのモデルに推論トークン予算は設定できません。音声・動画・ファイル入力は追加していません。
 詳しくは[Chatのドキュメント](../../../chat/README.ja.md)を参照してください。
 
 Claude Fable 5.2（`claude-fable-5-2`、OpenRouterでは`anthropic/claude-fable-5.2`）、
@@ -82,7 +101,7 @@ Mistral Medium 3.5、OpenRouter Mercury 2.5/3・Kimi K2.5・GPT Latestは新規�
 現在は Sakana AI と Sarashina が該当します。Sarashina の API キーは保護された
 バックエンドで管理し、Node.js などのサーバー環境から利用してください。
 
-Core 0.26.33、Chat 0.73.0、Voice 0.31.0 を使用します。
+Core 0.26.35、Chat 0.74.0、Voice 0.32.0 を使用します。
 
 `@aituber-onair/core` を使い、返答の感情に合わせて画像・GIF・動画を
 切り替えるReactチャットサンプルです。

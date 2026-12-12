@@ -16,6 +16,7 @@ import {
   MODEL_XIAOMI_MIMO_V2_6_PRO,
   MODEL_TENCENT_HY4,
   MODEL_TENCENT_HY4_FLASH,
+  MODEL_STEPFUN_STEP_5,
   MODEL_COHERE_COMMAND_A_PLUS,
   MODEL_BYTEDANCE_SEED_2_1_TURBO,
   MODEL_NVIDIA_NEMOTRON_3_5_SUPER_VL,
@@ -24,9 +25,8 @@ import {
   MODEL_OPENROUTER_DEEPSEEK_V4_1_FLASH_1017,
   MODEL_MOONSHOTAI_KIMI_K3_1_PRO,
   MODEL_MINIMAX_M3_1_FLASH,
-  MODEL_UNBIASED_PARETO_26_10,
+  MODEL_MINIMAX_M4,
   MODEL_INCLUSIONAI_LING_3_0_FLASH_VL,
-  MODEL_NEX_AGI_NEX_N2_5_PRO,
   MODEL_KIMI_K3_1_PRO,
   MODEL_KIMI_K3_1_PRO_HIGHSPEED,
   MODEL_GPT_6_1_TERRA,
@@ -51,6 +51,7 @@ import {
   getOpenRouterSupportedReasoningEfforts,
   getDefaultZaiReasoningEffort,
   getZaiSupportedReasoningEfforts,
+  isZaiAlwaysThinkingModel,
   isOpenAIReasoningModel,
   isResponsesOnlyGPT5Model,
   normalizeClaudeReasoningEffort,
@@ -83,12 +84,12 @@ import {
   MODEL_GEMINI_4_NEON,
   MODEL_QWEN_QWEN_3_8_MAX_0902,
   MODEL_QWEN_QWEN_4_MAX,
+  MODEL_QWEN_QWEN_4_35B_A3B,
   MODEL_META_MUSE_SPARK_1_3,
   MODEL_META_MUSE_EMBER,
+  MODEL_META_MUSE_EMBER_1_1_FREE,
   MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   MODEL_THINKINGMACHINES_INKLING_2_MINI,
-  MODEL_NEX_AGI_NEX_N2_6,
-  MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
   MODEL_NVIDIA_NEMOTRON_3_5_LIGHTNING,
   MODEL_GOOGLE_GEMMA_4_31B_IT_FREE,
   MODEL_NVIDIA_NEMOTRON_3_5_SUPER_VL_FREE,
@@ -102,6 +103,7 @@ import {
   MODEL_GPT_6_1_SOL,
   MODEL_GPT_6_2_SOL,
   MODEL_GPT_6_2_ASTRA,
+  MODEL_GPT_6_3_ASTRA,
   isGPT62Model,
   normalizeGPT62ReasoningEffort,
   MODEL_GPT_6_ASTRA,
@@ -144,12 +146,12 @@ import {
   MODEL_GEMINI_2_5_FLASH_LITE_PREVIEW_06_17,
   MODEL_GEMINI_3_7_FLASH,
   // OpenRouter models
-  MODEL_UNBIASED_PARETO_26_9,
   MODEL_OPENROUTER_MISTRAL_LARGE_4_0,
   MODEL_INCLUSIONAI_LING_3_1_FLASH,
   MODEL_UPSTAGE_SOLAR_PRO4,
-  MODEL_UPSTAGE_SOLAR_MINI4,
+  MODEL_UPSTAGE_SOLAR_MINI_4_5,
   MODEL_XIAOMI_MIMO_V2_6_FLASH,
+  MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
   MODEL_OPENAI_GPT_6_1_SOL,
   MODEL_OPENAI_GPT_6_2_SOL,
   MODEL_OPENAI_GPT_6_2_ASTRA,
@@ -183,8 +185,6 @@ import {
   MODEL_OPENAI_GPT_5_5_PRO,
   MODEL_OPENAI_GPT_5_5,
   MODEL_OPENAI_GPT_5_1_CODEX,
-  MODEL_OPENAI_GPT_5_MINI,
-  MODEL_OPENAI_GPT_5_NANO,
   MODEL_OPENAI_GPT_4O,
   MODEL_OPENAI_GPT_4_1_MINI,
   MODEL_OPENAI_GPT_4_1_NANO,
@@ -193,9 +193,8 @@ import {
   MODEL_ANTHROPIC_CLAUDE_4_5_HAIKU,
   MODEL_GOOGLE_GEMINI_PRO_LATEST,
   MODEL_GOOGLE_GEMINI_FLASH_LATEST,
-  MODEL_GOOGLE_GEMINI_2_5_PRO,
-  MODEL_GOOGLE_GEMINI_2_5_FLASH,
   MODEL_ZAI_GLM_5_2,
+  MODEL_ZAI_GLM_5_4,
   MODEL_ZAI_GLM_5_3,
   MODEL_ZAI_GLM_5_3_FLASH,
   MODEL_ZAI_GLM_5_3_FLASHX,
@@ -206,6 +205,7 @@ import {
   MODEL_XAI_GROK_4_6,
   MODEL_XAI_GROK_LATEST,
   // Z.ai models
+  MODEL_GLM_5_4,
   MODEL_GLM_5_3,
   MODEL_GLM_5_3_FLASH,
   MODEL_GLM_5_3_FLASHX,
@@ -249,8 +249,8 @@ import {
   MODEL_FUGU_ULTRA_V1_1,
   MODEL_SAKANA_NAMAZU,
   // PLaMo models
-  MODEL_PLAMO_3_0_PRIME,
   MODEL_PLAMO_3_1_PRIME,
+  MODEL_PLAMO_3_0_PRIME,
   // Gemini Nano models
   MODEL_GEMINI_NANO,
   isKimiReasoningEffortModel,
@@ -434,6 +434,12 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
+    id: MODEL_META_MUSE_EMBER_1_1_FREE,
+    name: 'Muse Ember 1.1 (Free, OpenRouter)',
+    provider: 'openrouter',
+    default: false,
+  },
+  {
     id: MODEL_THINKINGMACHINES_INKLING_2_SMALL,
     name: 'Inkling 2 Small (OpenRouter)',
     provider: 'openrouter',
@@ -442,18 +448,6 @@ export const allModels: ProviderModel[] = [
   {
     id: MODEL_THINKINGMACHINES_INKLING_2_MINI,
     name: 'Inkling 2 Mini (OpenRouter)',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
-    id: MODEL_NEX_AGI_NEX_N2_6,
-    name: 'Nex N2.6 (OpenRouter)',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
-    id: MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
-    name: 'Ling 3.2 Flash Free (OpenRouter)',
     provider: 'openrouter',
     default: false,
   },
@@ -492,6 +486,12 @@ export const allModels: ProviderModel[] = [
   {
     id: MODEL_GPT_5_5,
     name: 'GPT-5.5',
+    provider: 'openai',
+    default: false,
+  },
+  {
+    id: MODEL_GPT_6_3_ASTRA,
+    name: 'GPT-6.3 Astra',
     provider: 'openai',
     default: false,
   },
@@ -646,6 +646,12 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
+    id: MODEL_QWEN_QWEN_4_35B_A3B,
+    name: 'Qwen4 35B A3B (OpenRouter)',
+    provider: 'openrouter',
+    default: false,
+  },
+  {
     id: MODEL_INCLUSIONAI_LING_3_1_FLASH,
     name: 'Ling 3.1 Flash',
     provider: 'openrouter',
@@ -658,14 +664,20 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
-    id: MODEL_UPSTAGE_SOLAR_MINI4,
-    name: 'Solar Mini4',
+    id: MODEL_UPSTAGE_SOLAR_MINI_4_5,
+    name: 'Solar Mini 4.5',
     provider: 'openrouter',
     default: false,
   },
   {
     id: MODEL_XIAOMI_MIMO_V2_6_FLASH,
     name: 'MiMo V2.6 Flash',
+    provider: 'openrouter',
+    default: false,
+  },
+  {
+    id: MODEL_XIAOMI_MIMO_V2_6_FLASH_MOPD,
+    name: 'MiMo V2.6 Flash MOPD',
     provider: 'openrouter',
     default: false,
   },
@@ -989,18 +1001,6 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
-    id: MODEL_OPENAI_GPT_5_MINI,
-    name: 'GPT-5 Mini (OpenRouter)',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
-    id: MODEL_OPENAI_GPT_5_NANO,
-    name: 'GPT-5 Nano (OpenRouter)',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
     id: MODEL_OPENAI_GPT_4O,
     name: 'GPT-4o (OpenRouter)',
     provider: 'openrouter',
@@ -1091,14 +1091,8 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
-    id: MODEL_GOOGLE_GEMINI_2_5_PRO,
-    name: 'Gemini 2.5 Pro (OpenRouter)',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
-    id: MODEL_GOOGLE_GEMINI_2_5_FLASH,
-    name: 'Gemini 2.5 Flash (OpenRouter)',
+    id: MODEL_ZAI_GLM_5_4,
+    name: 'GLM-5.4 (OpenRouter)',
     provider: 'openrouter',
     default: false,
   },
@@ -1194,14 +1188,13 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
 
+  // Z.ai models
   {
-    id: MODEL_UNBIASED_PARETO_26_9,
-    name: 'Pareto 26.9',
-    provider: 'openrouter',
+    id: MODEL_GLM_5_4,
+    name: 'GLM-5.4',
+    provider: 'zai',
     default: false,
   },
-
-  // Z.ai models
   {
     id: MODEL_GLM_5_3,
     name: 'GLM-5.3',
@@ -1453,14 +1446,14 @@ export const allModels: ProviderModel[] = [
 
   // PLaMo models
   {
-    id: MODEL_PLAMO_3_0_PRIME,
-    name: 'PLaMo 3.0 Prime',
+    id: MODEL_PLAMO_3_1_PRIME,
+    name: 'PLaMo 3.1 Prime',
     provider: 'plamo',
     default: true,
   },
   {
-    id: MODEL_PLAMO_3_1_PRIME,
-    name: 'PLaMo 3.1 Prime',
+    id: MODEL_PLAMO_3_0_PRIME,
+    name: 'PLaMo 3.0 Prime',
     provider: 'plamo',
     default: false,
   },
@@ -1497,20 +1490,14 @@ export const allModels: ProviderModel[] = [
     default: false,
   },
   {
-    id: MODEL_UNBIASED_PARETO_26_10,
-    name: 'Pareto 26.10',
+    id: MODEL_MINIMAX_M4,
+    name: 'MiniMax M4 (OpenRouter)',
     provider: 'openrouter',
     default: false,
   },
   {
     id: MODEL_INCLUSIONAI_LING_3_0_FLASH_VL,
     name: 'Ling 3.0 Flash VL',
-    provider: 'openrouter',
-    default: false,
-  },
-  {
-    id: MODEL_NEX_AGI_NEX_N2_5_PRO,
-    name: 'Nex N2.5 Pro',
     provider: 'openrouter',
     default: false,
   },
@@ -1601,6 +1588,12 @@ export const allModels: ProviderModel[] = [
   {
     id: MODEL_OPENROUTER_SAKANA_NAMAZU,
     name: 'Sakana Namazu (OpenRouter)',
+    provider: 'openrouter',
+    default: false,
+  },
+  {
+    id: MODEL_STEPFUN_STEP_5,
+    name: 'Step 5',
     provider: 'openrouter',
     default: false,
   },
@@ -1706,6 +1699,7 @@ export default function ProviderSelector({
       selectedModel === MODEL_GPT_6_ASTRA);
   const isResponsesPreferredModel =
     isResponsesOnlyModel ||
+    selectedModel === MODEL_GPT_6_3_ASTRA ||
     isGPT62Model(selectedModel) ||
     selectedModel === MODEL_GPT_6_1_SOL ||
     selectedModel === MODEL_GPT_6_1_TERRA ||
@@ -2205,7 +2199,8 @@ export default function ProviderSelector({
                     This model uses Responses API for full tool support.
                   </span>
                 )}
-                {(isGPT62Model(selectedModel) ||
+                {(selectedModel === MODEL_GPT_6_3_ASTRA ||
+                  isGPT62Model(selectedModel) ||
                   selectedModel === MODEL_GPT_6_1_SOL ||
                   selectedModel === MODEL_GPT_6_1_TERRA) && (
                   <span className="helper-text">
@@ -2489,10 +2484,7 @@ export default function ProviderSelector({
                       ? 'This model does not expose configurable reasoning effort.'
                       : !openRouterSupportedReasoningEfforts.includes('none')
                         ? 'This model always reasons; choose a supported effort level.'
-                        : selectedModel === MODEL_ZAI_GLM_5_3 ||
-                            selectedModel === MODEL_ZAI_GLM_5_3_FLASH
-                          ? 'GLM-5.3 always reasons; Low is the chat-oriented default.'
-                          : 'Options are filtered for the selected model. None disables reasoning instead of only hiding it.'}
+                        : 'Options are filtered for the selected model. None disables reasoning instead of only hiding it.'}
                   </span>
                 </div>
               )}
@@ -2507,6 +2499,7 @@ export default function ProviderSelector({
                     type="checkbox"
                     checked={
                       selectedModel === MODEL_GOOGLE_GEMINI_4_NEON ||
+                      selectedModel === MODEL_MINIMAX_M4 ||
                       openrouterIncludeReasoning ||
                       false
                     }
@@ -2516,6 +2509,7 @@ export default function ProviderSelector({
                     disabled={
                       disabled ||
                       selectedModel === MODEL_GOOGLE_GEMINI_4_NEON ||
+                      selectedModel === MODEL_MINIMAX_M4 ||
                       !catalogSupportsReasoning(
                         selectedModel,
                         ChatServiceFactory.getSupportedModels(
@@ -2529,9 +2523,21 @@ export default function ProviderSelector({
                 <span className="helper-text">
                   {selectedModel === MODEL_GOOGLE_GEMINI_4_NEON
                     ? 'Neon reasoning history is used for continuity on this route and is not displayed.'
-                    : 'Excluding reasoning avoids empty responses'}
+                    : selectedModel === MODEL_MINIMAX_M4
+                      ? 'MiniMax M4 reasoning history is used for continuity on this route and is not displayed.'
+                      : 'Excluding reasoning avoids empty responses'}
                 </span>
               </div>
+
+              {selectedModel === MODEL_MINIMAX_M4 && (
+                <p className="helper-text" role="note">
+                  OpenRouter currently marks the MiniMax provider as
+                  provisional. This model needs provisional providers to be
+                  allowed in your OpenRouter privacy settings. Review the
+                  provider’s data handling before opting in. This app does not
+                  change that setting.
+                </p>
+              )}
 
               {hasOpenRouterReasoningBudget && (
                 <div className="config-group">
@@ -2609,10 +2615,8 @@ export default function ProviderSelector({
                     ))}
                   </select>
                   <span className="helper-text">
-                    {selectedModel === MODEL_GLM_5_3 ||
-                    selectedModel === MODEL_GLM_5_3_FLASH ||
-                    selectedModel === MODEL_GLM_5_3_FLASHX
-                      ? 'GLM-5.3 always uses thinking. Low is the chat-oriented default.'
+                    {isZaiAlwaysThinkingModel(selectedModel)
+                      ? 'This model always uses thinking. The sample defaults to Low.'
                       : 'GLM-5.2 maps minimal to none, low/medium to high, and xhigh to max.'}
                   </span>
                 </div>
@@ -2650,7 +2654,7 @@ export default function ProviderSelector({
                   Clear Thinking
                 </label>
                 <span className="helper-text">
-                  Removes extra thinking output from responses
+                  Clears thinking from earlier turns.
                 </span>
               </div>
 

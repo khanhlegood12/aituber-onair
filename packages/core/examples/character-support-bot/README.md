@@ -142,11 +142,15 @@ run in a Node/server runtime and return audio bytes to the same-origin speech
 route. Its provider-specific admin settings must also be implemented.
 
 The current server-capable engines are VOICEVOX, VOICEPEAK, OpenAI, xAI,
-Unreal Speech, ElevenLabs, Fish Audio, Cartesia, Inworld, Gradium, Gemini TTS, OpenAI-compatible,
+Unreal Speech, ElevenLabs, Fish Audio, Cartesia, Inworld, Gradium, Aniwaffle, Gemini TTS, OpenAI-compatible,
 AivisSpeech, Aivis Cloud API, and MiniMax. The built-in mock remains available
 for local playback and lip-sync checks.
 
-Fish Audio includes `drama-3` and `drama-3-preview` for one-shot,
+Aniwaffle uses a server-side workspace key. Select Waffle Mono (the default),
+Mono Flash, or Stereo and choose a built-in voice or reload the workspace
+voice list from the speech settings.
+
+Fish Audio includes `s3-pro`, `drama-3`, and `drama-3-preview` for one-shot,
 single-speaker speech. The preview may change; `s2-pro` remains the default.
 
 Browser-only PiperPlus and Web Speech are excluded. The `none` engine is also
@@ -163,7 +167,7 @@ then becomes a select box that shows voice and style names while saving the
 corresponding ID. A saved ID that is missing from the latest list remains
 available as an unknown saved option. If the API is unreachable or returns no
 voices, the field falls back to editable voice or speaker ID input with a retry
-button. Providers without a voice-list API use that input immediately. Endpoint
+button. Aniwaffle keeps its built-in voice selector when lookup fails. Providers without a voice-list API use the text input immediately. Endpoint
 edits do not trigger another request; use the reload button when needed.
 Providers with speed control use a slider with the supported range and current
 multiplier shown. Provider credentials are used only by the Node server.
@@ -232,7 +236,7 @@ The bundled Miko asset is part of the example software. See
 
 New Gemini TTS settings use `gemini-3.8-flash-tts` and Cartesia uses
 `sonic-3.6`; saved explicit Gemini preview models still load. Legacy Gemini
-TTS models have earliest shutdown on 2026-11-17. The admin OpenAI voice
+TTS models have earliest shutdown on [2026-12-18](https://aistudio.google.com/docs/deprecations). The admin OpenAI voice
 selector filters thirteen voices to nine for tts-1/tts-1-hd and resets an
 incompatible voice to alloy when switching models. The OpenAI Speech API
 models shut down on 2027-01-06. Fish Audio S1 retires on 2026-12-31 and the
@@ -241,7 +245,7 @@ explicitly excluded by this admin example; see its provider exclusion reasons.
 
 ### Sarashina on the protected backend
 
-Core 0.26.33 uses published Chat 0.73.0. This sample enumerates providers on
+Core 0.26.35 uses published Chat 0.74.0. This sample enumerates providers on
 its protected server, so Sarashina is usable in the admin provider list like
 Sakana AI; the browser sends requests only to the sample server. Direct-browser
 examples disable those providers. Choose Sarashina3 Nano for the lightweight
@@ -250,9 +254,16 @@ Keys remain on the server. The API is a free beta with
 [eligibility and data-use terms](https://sarashina.ai/terms); input/output may
 be used for training. No live Sarashina account or inference call was tested.
 
-### Chat 0.73.0 and Voice 0.31.0
+### Chat 0.74.0 and Voice 0.32.0
 
-Core 0.26.33 uses published Chat 0.73.0 and Voice 0.31.0.
+Core 0.26.35 uses Chat 0.74.0 and Voice 0.32.0. OpenRouter chat supports three
+more models with streaming and tools. Solar Mini 4.5 (`upstage/solar-mini-4-5`)
+accepts text. Step 5 (`stepfun/step-5`) and MiMo V2.6 Flash MOPD
+(`xiaomi/mimo-v2.6-flash-mopd`) also accept images. PLaMo defaults to
+`plamo-3.1-prime`. For saved OpenRouter IDs, see the [migration table](../../../chat/README.md#retired-openrouter-models).
+
+### Gemini 4 Neon and earlier model updates
+
 Gemini 4 Neon is an explicit, paid, image-capable option with streaming and
 tools on two routes. Native Gemini (`gemini-4-neon`, `MODEL_GEMINI_4_NEON`)
 exposes `low` (package default), `medium`, and `high`; OpenRouter
@@ -303,9 +314,6 @@ the provider default:
 | --- | --- |
 | `meta/muse-ember` | max, xhigh, high, medium, low, minimal (`minimal`) |
 | `thinkingmachines/inkling-2-small` | max, high, medium, low, minimal (`minimal`) |
-| `nex-agi/nex-n2.6` | high, medium (`medium`); thinking cannot be disabled |
-| `inclusionai/ling-3.2-flash:free` | No effort selector; provider default |
 
-These routes expose no reasoning token-budget control. Ling uses its exact
-`:free` ID and retains `includeReasoning` display control. Audio, video, and
+These routes expose no reasoning token-budget control. Audio, video, and
 file inputs are not added. See the [Chat documentation](../../../chat/README.md).

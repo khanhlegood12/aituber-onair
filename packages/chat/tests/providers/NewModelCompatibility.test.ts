@@ -64,6 +64,7 @@ const routerModels = [
   models.MODEL_QWEN_QWEN_3_8_MAX_0902,
   models.MODEL_META_MUSE_SPARK_1_3,
   models.MODEL_META_MUSE_EMBER,
+  models.MODEL_META_MUSE_EMBER_1_1_FREE,
   models.MODEL_THINKINGMACHINES_INKLING_2_SMALL,
   models.MODEL_NEX_AGI_NEX_N2_6,
   models.MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
@@ -678,6 +679,10 @@ describe('New model endpoint compatibility', () => {
     [models.MODEL_META_MUSE_EMBER, undefined, 'minimal'],
     [models.MODEL_META_MUSE_EMBER, 'none', 'minimal'],
     [models.MODEL_META_MUSE_EMBER, 'max', 'max'],
+    [models.MODEL_META_MUSE_EMBER_1_1_FREE, undefined, 'minimal'],
+    [models.MODEL_META_MUSE_EMBER_1_1_FREE, 'none', 'minimal'],
+    [models.MODEL_META_MUSE_EMBER_1_1_FREE, 'minimal', 'minimal'],
+    [models.MODEL_META_MUSE_EMBER_1_1_FREE, 'max', 'max'],
     [models.MODEL_THINKINGMACHINES_INKLING_2_SMALL, undefined, 'minimal'],
     [models.MODEL_THINKINGMACHINES_INKLING_2_SMALL, 'none', 'minimal'],
     [models.MODEL_THINKINGMACHINES_INKLING_2_SMALL, 'max', 'max'],
@@ -749,10 +754,12 @@ describe('New model endpoint compatibility', () => {
         models.MODEL_INCEPTION_MERCURY_2_5,
         models.MODEL_INCEPTION_MERCURY_3,
       ].includes(model);
-      expect(provider.getSupportedModels()).toContain(model);
+      const listed = !models.OPENROUTER_DEPRECATED_MODELS.includes(model);
+      expect(provider.getSupportedModels().includes(model)).toBe(listed);
+      expect(provider.getFreeModels().includes(model)).toBe(
+        listed && model.endsWith(':free'),
+      );
       expect(provider.supportsVisionForModel(model)).toBe(vision);
-      if (model.endsWith(':free'))
-        expect(provider.getFreeModels()).toContain(model);
       const service = provider.createChatService({
         apiKey: 'test-key',
         model,
@@ -775,6 +782,12 @@ describe('New model endpoint compatibility', () => {
         name: 'lookup',
         input: {},
       });
+      if (model === models.MODEL_META_MUSE_EMBER_1_1_FREE) {
+        expect(body).toMatchObject({
+          tool_choice: 'auto',
+          reasoning: { effort: 'minimal', exclude: true },
+        });
+      }
       const allowed = models.getOpenRouterSupportedReasoningEfforts(model);
       if (allowed.length) expect(allowed).toContain(body.reasoning.effort);
       else expect(body.reasoning?.effort).toBeUndefined();
@@ -794,6 +807,17 @@ describe('October explicit OpenRouter reasoning profiles', () => {
 
   const profiles = [
     ...remainingOpenRouterReasoningProfiles,
+    // Retired routes retain their original reasoning profiles for saved configurations.
+    {
+      model: 'openai/gpt-5-mini',
+      efforts: ['minimal', 'low', 'medium', 'high'],
+      defaultEffort: 'minimal',
+    },
+    {
+      model: 'openai/gpt-5-nano',
+      efforts: ['minimal', 'low', 'medium', 'high'],
+      defaultEffort: 'minimal',
+    },
     {
       model: models.MODEL_OPENAI_GPT_6_1_TERRA,
       efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
@@ -888,6 +912,7 @@ describe('New OpenRouter model controls', () => {
 
   it.each([
     models.MODEL_META_MUSE_EMBER,
+    models.MODEL_META_MUSE_EMBER_1_1_FREE,
     models.MODEL_THINKINGMACHINES_INKLING_2_SMALL,
     models.MODEL_NEX_AGI_NEX_N2_6,
     models.MODEL_INCLUSIONAI_LING_3_2_FLASH_FREE,
